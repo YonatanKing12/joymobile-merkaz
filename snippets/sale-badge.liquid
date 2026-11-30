@@ -67,8 +67,8 @@
   endif
   assign sb_max = sb_widths | split: ',' | last | plus: 0
 
-  # Face A's alt text: the uploaded image's own alt (Files), else the default artwork's name.
-  assign sb_alt = 'Black November'
+  # Face A's alt text: the uploaded image's own alt (Files), else "מבצע" (never a past campaign's name).
+  assign sb_alt = 'מבצע'
   if settings.sale_badge_image != blank and settings.sale_badge_image.alt != blank
     assign sb_alt = settings.sale_badge_image.alt
   endif
@@ -80,7 +80,7 @@
         {%- if settings.sale_badge_image != blank -%}
           {{- settings.sale_badge_image | image_url: width: sb_max | image_tag: widths: sb_widths, sizes: sb_sizes, loading: 'lazy', alt: sb_alt, class: 'sale-badge__img' -}}
         {%- else -%}
-          <img class="sale-badge__img" src="{{ 'sale-badge-black-november.png' | asset_url }}" width="264" height="264" loading="lazy" alt="Black November">
+          <img class="sale-badge__img" src="{{ 'sale-badge-black-november.png' | asset_url }}" width="264" height="264" loading="lazy" alt="{{ sb_alt }}">
         {%- endif -%}
       </span>
       {%- if sb_swap -%}

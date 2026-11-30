@@ -69,15 +69,14 @@
     "price_show_label": false,
     "badge_show_tax_free": true,
     "badge_tax_free_all": true,
-    "sale_badge_image": "shopify://shop_images/sale-badge-black-friday.png",
-    "sale_badge_image_2": "shopify://shop_images/sale-badge-cyber-monday.png",
+    "sale_badge_image": "shopify://shop_images/sale-badge-cyber-monday.png",
     "badge_tax_free_hide_dropship": true,
     "price_show_compare": true,
     "price_show_from": false,
     "vat_price_metafield": "",
     "cart_type": "drawer",
     "cart_note_enabled": true,
-    "cart_pickup_message": "משלוח עד הבית תוך 7 ימי עסקים · 39 ₪, מוצרים בינוניים 49 ₪, גדולים וטלוויזיות 115 ₪",
+    "cart_pickup_message": "משלוח עד הבית תוך עד 7 ימי עסקים · 39 ₪, מוצרים בינוניים 49 ₪, גדולים וטלוויזיות 115 ₪",
     "cart_vat_consent_enabled": false,
     "cart_vat_consent_text": "אני מאשר/ת שלא רכשתי באילת מוצר אחר מאותה קטגוריה ב-90 הימים שקדמו להזמנה — זהו תנאי של הפטור ממע״מ.",
     "store_street": "",
@@ -127,7 +126,8 @@
         "settings": {}
       }
     },
-    "address_check_mode": "off"
+    "address_check_mode": "off",
+    "sale_badge_swap": false
   },
   "presets": {
     "JOY Mobile": {
@@ -190,7 +190,7 @@
       "price_show_from": false,
       "cart_type": "drawer",
       "cart_note_enabled": true,
-      "cart_pickup_message": "משלוח עד הבית תוך 7 ימי עסקים · 39 ₪, מוצרים בינוניים 49 ₪, גדולים וטלוויזיות 115 ₪",
+      "cart_pickup_message": "משלוח עד הבית תוך עד 7 ימי עסקים · 39 ₪, מוצרים בינוניים 49 ₪, גדולים וטלוויזיות 115 ₪",
       "cart_vat_consent_enabled": false,
       "cart_vat_consent_text": "אני מאשר/ת שלא רכשתי באילת מוצר אחר מאותה קטגוריה ב-90 הימים שקדמו להזמנה — זהו תנאי של הפטור ממע״מ.",
       "cart_discount_field_enabled": true,

@@ -121,10 +121,8 @@
         assign banner = images[section.settings.banner_fallback]
       endif
   endcase
+  # The Black November campaign banner was taken down after the sale (30.11.2026).
   assign campaign_banner = false
-  if collection.handle == 'black-november' and section.settings.banner_source != 'none'
-    assign campaign_banner = true
-  endif
   if branded_hero
     capture hero_copy
       render 'collection-hero-copy', family: hero_family
@@ -205,8 +203,6 @@
     --pg-cols-mobile: {{ section.settings.columns_mobile }};
     --pg-cols-desktop: {{ section.settings.columns_desktop }};
   }
-  #shopify-section-{{ section.id }} .collection__campaign picture { display: block; }
-  #shopify-section-{{ section.id }} .collection__campaign img { display: block; width: 100%; height: auto; }
 {%- endstyle -%}
 
 <div class="collection page-width">
@@ -214,15 +210,7 @@
     {%- render 'breadcrumbs', class: 'collection__breadcrumbs' -%}
   {%- endif -%}
 
-  {%- if campaign_banner -%}
-    <div class="collection__banner collection__campaign" data-collection-hero="black-november">
-      <h1 class="visually-hidden">{{ collection.title | escape }}</h1>
-      <picture>
-        <source media="(max-width: 749px)" srcset="{{ 'black-november-category-mobile-1619x971.png' | asset_url }}" width="1619" height="971">
-        <img src="{{ 'black-november-category-desktop-2172x724.png' | asset_url }}" width="2172" height="724" alt="" loading="eager" fetchpriority="high">
-      </picture>
-    </div>
-  {%- elsif branded_hero -%}
+  {%- if branded_hero -%}
     {%- liquid
       assign hero_asset_stem = 'collection-hero-' | append: hero_family
       assign hero_asset = hero_asset_stem | append: '.webp'
