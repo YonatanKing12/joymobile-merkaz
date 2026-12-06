@@ -59,8 +59,13 @@
     assign price_product = target.product
   endif
 
-  assign amount = target.price
   assign compare_amount = target.compare_at_price
+  # Black November is over (6.12.2026): its products keep their price but show no struck-through "before" price.
+  if price_product.tags contains 'black-november'
+    assign compare_amount = 0
+  endif
+
+  assign amount = target.price
 
   assign is_available = target.available
   if variant == blank and price_product != blank
