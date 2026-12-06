@@ -69,7 +69,6 @@
     "price_show_label": false,
     "badge_show_tax_free": true,
     "badge_tax_free_all": true,
-    "sale_badge_image": "shopify://shop_images/sale-badge-cyber-monday.png",
     "badge_tax_free_hide_dropship": true,
     "price_show_compare": true,
     "price_show_from": false,
@@ -127,7 +126,8 @@
       }
     },
     "address_check_mode": "off",
-    "sale_badge_swap": false
+    "sale_badge_swap": false,
+    "sale_badge_show": false
   },
   "presets": {
     "JOY Mobile": {

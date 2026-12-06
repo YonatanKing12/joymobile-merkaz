@@ -322,52 +322,6 @@
         "ss_body_font": "assistant_n4"
       }
     },
-    "products-black-november": {
-      "type": "product-carousel",
-      "settings": {
-        "title": "Black November: הדילים החמים",
-        "collection": "black-november",
-        "pinned_products": [
-          "apple-iphone-17",
-          "google-pixel-11-pro",
-          "roborock-f25-ace-combo-6974653812461",
-          "apple-watch-ultra-2-49mm-cellular",
-          "dreame-x50-ultra-complete-6977328065568",
-          "dji-osmo-pocket-4-standart-combo-6937224133099",
-          "xiaomi-poco-x8-pro-512gb-12gb-ram",
-          "galaxy-watch-9-l350-44mm-bt-8806099325312",
-          "energy-echo-cx1000-80w-bt-7290120604223",
-          "nothing-ear-3",
-          "roborock-qrevo-2-pro-white",
-          "sensica-sensilight-pro-5060445341439"
-        ],
-        "first_collection": "",
-        "first_title_keywords": "",
-        "products_limit": 12,
-        "hide_sold_out": true,
-        "photos_only": false,
-        "title_size": "medium",
-        "background": "",
-        "show_view_all": true,
-        "view_all_label": "לכל מבצעי Black November",
-        "padding_top": 44,
-        "padding_bottom": 0,
-        "ss_visibility": "all",
-        "ss_background": "",
-        "ss_text_color": "",
-        "ss_heading_color": "",
-        "ss_accent_color": "",
-        "ss_button_bg": "",
-        "ss_button_text": "",
-        "ss_text_scale": 100,
-        "ss_radius": "theme",
-        "ss_custom_heading_font": false,
-        "ss_heading_font": "assistant_n7",
-        "ss_custom_body_font": false,
-        "ss_body_font": "assistant_n4"
-      },
-      "disabled": true
-    },
     "products-gifts": {
       "type": "product-carousel",
       "settings": {
@@ -858,7 +812,6 @@
     "hero",
     "usp",
     "categories",
-    "products-black-november",
     "products-gifts",
     "products-smartphones",
     "promo-banners",
