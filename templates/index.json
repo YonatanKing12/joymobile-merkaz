@@ -95,7 +95,7 @@
         "slide-joy-samsung": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-samsung-desktop.jpg",
+            "image": "shopify://shop_images/joy-banner-samsung-desktop-v2.jpg",
             "image_mobile": "shopify://shop_images/joy-banner-samsung-mobile.jpg",
             "alt": "מבחר מכשירי Samsung, הדגמים המובילים במקום אחד",
             "link": "shopify://collections/phones-samsung",
@@ -111,7 +111,7 @@
         "slide-joy-ipad": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-ipad-desktop.jpg",
+            "image": "shopify://shop_images/joy-banner-ipad-desktop-v2.jpg",
             "image_mobile": "shopify://shop_images/joy-banner-ipad-mobile.jpg",
             "alt": "מבחר דגמי iPad לעבודה, ללימודים וליצירה",
             "link": "shopify://collections/tablets-apple",
@@ -127,7 +127,7 @@
         "slide-joy-jbl": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-jbl-desktop.jpg",
+            "image": "shopify://shop_images/joy-banner-jbl-desktop-v2.jpg",
             "image_mobile": "shopify://shop_images/joy-banner-jbl-mobile.jpg",
             "alt": "מוצרי שמע מבית JBL, אוזניות ורמקולים לכל רגע",
             "link": "shopify://collections/audio-jbl",
@@ -143,7 +143,7 @@
         "slide-joy-playstation": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-playstation-desktop.jpg",
+            "image": "shopify://shop_images/joy-banner-playstation-desktop-v2.jpg",
             "image_mobile": "shopify://shop_images/joy-banner-playstation-mobile.jpg",
             "alt": "מוצרי PlayStation: קונסולות, שלטים ואביזרים",
             "link": "shopify://collections/gaming-consoles",
