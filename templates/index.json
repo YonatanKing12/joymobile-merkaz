@@ -91,13 +91,81 @@
             "text_position_mobile": "bottom",
             "text_color": "dark"
           }
+        },
+        "slide-joy-samsung": {
+          "type": "slide",
+          "settings": {
+            "image": "shopify://shop_images/joy-banner-samsung-desktop-1207.jpg",
+            "image_mobile": "shopify://shop_images/joy-banner-samsung-mobile-1207.jpg",
+            "alt": "מבחר מכשירי Samsung, הדגמים המובילים במקום אחד",
+            "link": "shopify://collections/phones-samsung",
+            "video_on_mobile": false,
+            "heading": "",
+            "text": "",
+            "button_label": "",
+            "text_position": "start",
+            "text_position_mobile": "bottom",
+            "text_color": "dark"
+          }
+        },
+        "slide-joy-ipad": {
+          "type": "slide",
+          "settings": {
+            "image": "shopify://shop_images/joy-banner-ipad-desktop-1207.jpg",
+            "image_mobile": "shopify://shop_images/joy-banner-ipad-mobile-1207.jpg",
+            "alt": "מבחר דגמי iPad לעבודה, ללימודים וליצירה",
+            "link": "shopify://collections/tablets-apple",
+            "video_on_mobile": false,
+            "heading": "",
+            "text": "",
+            "button_label": "",
+            "text_position": "start",
+            "text_position_mobile": "bottom",
+            "text_color": "dark"
+          }
+        },
+        "slide-joy-jbl": {
+          "type": "slide",
+          "settings": {
+            "image": "shopify://shop_images/joy-banner-jbl-desktop-1207.jpg",
+            "image_mobile": "shopify://shop_images/joy-banner-jbl-mobile-1207.jpg",
+            "alt": "מוצרי שמע מבית JBL, אוזניות ורמקולים לכל רגע",
+            "link": "shopify://collections/audio-jbl",
+            "video_on_mobile": false,
+            "heading": "",
+            "text": "",
+            "button_label": "",
+            "text_position": "start",
+            "text_position_mobile": "bottom",
+            "text_color": "dark"
+          }
+        },
+        "slide-joy-playstation": {
+          "type": "slide",
+          "settings": {
+            "image": "shopify://shop_images/joy-banner-playstation-desktop-1207.jpg",
+            "image_mobile": "shopify://shop_images/joy-banner-playstation-mobile-1207.jpg",
+            "alt": "מוצרי PlayStation: קונסולות, שלטים ואביזרים",
+            "link": "shopify://collections/gaming-consoles",
+            "video_on_mobile": false,
+            "heading": "",
+            "text": "",
+            "button_label": "",
+            "text_position": "start",
+            "text_position_mobile": "bottom",
+            "text_color": "dark"
+          }
         }
       },
       "block_order": [
         "slide_6A4MiP",
+        "slide-joy-samsung",
         "slide_C6EFG3",
+        "slide-joy-ipad",
         "slide-galaxy-s26",
+        "slide-joy-jbl",
         "slide_rJ7Ppd",
+        "slide-joy-playstation",
         "slide_KAWt9g"
       ],
       "settings": {
