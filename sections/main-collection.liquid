@@ -238,10 +238,17 @@
         assign designed_stem = 'collection-banner-v5-' | append: designed_key
         assign designed_d_big = '2400'
         assign designed_d_h = 802
-        assign designed_m_h = 776
+        assign designed_m_h = 960
       endif
       assign designed_d = designed_stem | append: '-desktop-'
       assign designed_m = designed_stem | append: '-mobile-'
+      comment
+        Phones get their own stacked artwork (owner, 7.12.2026: the shrunken desktop layout was too small):
+        title on top, products across the full width, 1280x960.
+      endcomment
+      unless designed_v2_keys contains designed_key
+        assign designed_m = 'collection-banner-v6m-' | append: designed_key | append: '-mobile-'
+      endunless
     -%}
     {%- comment -%} The whole artwork leads to the products below. {%- endcomment -%}
     <a class="collection__banner collection__banner--designed" href="#ProductGridContainer-{{ section.id }}" tabindex="-1" aria-hidden="true">
