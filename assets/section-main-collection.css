@@ -659,3 +659,12 @@ facet-filters[aria-busy="true"] .facets-layout__count::after {
     color: var(--color-brand-text);
   }
 }
+
+/* The designer's collection banners (collection-designed-banner-key.liquid): the whole artwork, uncropped. */
+.collection__banner--designed {
+  display: block;
+}
+
+.collection__banner--designed .collection__banner-img {
+  display: block;
+}

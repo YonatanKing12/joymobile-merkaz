@@ -99,8 +99,16 @@
   assign hero_family = ''
   assign hero_brands = ''
   assign branded_hero = false
+  assign designed_key = ''
+  if section.settings.banner_source == 'branded'
+    capture designed_key
+      render 'collection-designed-banner-key', handle: collection.handle, vendor: collection.current_vendor
+    endcapture
+    assign designed_key = designed_key | strip
+  endif
   case section.settings.banner_source
     when 'branded'
+      if designed_key == blank
       capture hero_family
         render 'collection-hero-map', handle: collection.handle, vendor: collection.current_vendor, format: 'family'
       endcapture
@@ -111,6 +119,7 @@
       assign hero_brands = hero_brands | strip
       if hero_family != blank
         assign branded_hero = true
+      endif
       endif
     when 'collection'
       assign banner = collection.image
@@ -212,7 +221,36 @@
     {%- render 'breadcrumbs', class: 'collection__breadcrumbs' -%}
   {%- endif -%}
 
-  {%- if branded_hero -%}
+  {%- if designed_key != blank -%}
+    {%- liquid
+      assign designed_stem = 'collection-banner-' | append: designed_key
+      assign designed_d = designed_stem | append: '-desktop-'
+      assign designed_m = designed_stem | append: '-mobile-'
+    -%}
+    {%- comment -%} The artwork's own "לרכישה" button leads to the products below. {%- endcomment -%}
+    <a class="collection__banner collection__banner--designed" href="#ProductGridContainer-{{ section.id }}" tabindex="-1" aria-hidden="true">
+      <picture>
+        <source
+          media="(max-width: 749px)"
+          srcset="{{ designed_m | append: '640.webp' | asset_url }} 640w, {{ designed_m | append: '1280.webp' | asset_url }} 1280w"
+          sizes="calc(100vw - 30px)"
+          width="1280"
+          height="1000"
+        >
+        <img
+          class="collection__banner-img"
+          src="{{ designed_d | append: '1600.webp' | asset_url }}"
+          srcset="{{ designed_d | append: '1100.webp' | asset_url }} 1100w, {{ designed_d | append: '1600.webp' | asset_url }} 1600w, {{ designed_d | append: '2752.webp' | asset_url }} 2752w"
+          sizes="(min-width: 1360px) 1320px, calc(100vw - 30px)"
+          alt=""
+          width="2752"
+          height="574"
+          loading="eager"
+          fetchpriority="high"
+        >
+      </picture>
+    </a>
+  {%- elsif branded_hero -%}
     {%- liquid
       assign hero_asset_stem = 'collection-hero-' | append: hero_family
       assign hero_asset = hero_asset_stem | append: '.webp'
@@ -364,7 +402,7 @@
     {%- paginate collection.products by section.settings.products_per_page -%}
       {%- liquid
         assign eager = 0
-        if paginate.current_page == 1 and banner == blank and branded_hero == false
+        if paginate.current_page == 1 and banner == blank and branded_hero == false and designed_key == blank
           assign eager = 4
         endif
         assign shown = paginate.current_offset | plus: paginate.page_size | at_most: paginate.items

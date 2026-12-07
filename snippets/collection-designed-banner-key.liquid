@@ -1,0 +1,23 @@
+{%- comment -%}
+  The designer's collection banners (owner, 7.12.2026: JOY-category-banners zip), shipped as theme assets
+  collection-banner-<key>-desktop-{1100,1600,2752}.webp and -mobile-{640,1280}.webp.
+  Echoes the banner key for a collection that has one, nothing otherwise (the branded hero then shows).
+  Add a handle here only together with its five asset files.
+{%- endcomment -%}
+{%- liquid
+  assign designed_vendor = vendor | strip | downcase
+  if designed_vendor == 'jbl'
+    echo 'jbl'
+  else
+    case handle
+      when 'phones-samsung'
+        echo 'phones-samsung'
+      when 'tablets-apple'
+        echo 'tablets-apple'
+      when 'audio-jbl'
+        echo 'jbl'
+      when 'playstation'
+        echo 'playstation'
+    endcase
+  endif
+-%}
