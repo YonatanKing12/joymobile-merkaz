@@ -345,7 +345,7 @@
 
   {%- unless branded_hero or campaign_banner -%}
   <header class="collection__header">
-    <h1 class="collection__title">{{ collection.title | escape }}</h1>
+    <h1 class="collection__title{% if designed_key != blank %} visually-hidden{% endif %}">{{ collection.title | escape }}</h1>
     {%- if desc_top != blank -%}
       <div class="collection__description rte">{{ desc_top }}</div>
     {%- endif -%}
