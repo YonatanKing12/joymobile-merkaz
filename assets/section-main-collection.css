@@ -660,7 +660,7 @@ facet-filters[aria-busy="true"] .facets-layout__count::after {
   }
 }
 
-/* The designer's collection banners (collection-designed-banner-key.liquid): the whole artwork, uncropped. */
+/* The designer's collection banners (collection-designed-banner-key.liquid, assets collection-banner-v2-*): the whole artwork, uncropped. */
 .collection__banner--designed {
   display: block;
 }
