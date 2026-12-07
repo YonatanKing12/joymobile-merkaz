@@ -223,11 +223,27 @@
 
   {%- if designed_key != blank -%}
     {%- liquid
-      assign designed_stem = 'collection-banner-v2-' | append: designed_key
+      comment
+        Keys listed here use the uniform v5 artwork (owner, 7.12.2026: one template, no logo, no button):
+        collection-banner-v5-<key>-desktop-{1100,1600,2400}.webp and -mobile-{640,1280}.webp.
+        The others keep the designer's v2 files.
+      endcomment
+      assign designed_v5_keys = 'smartphones,phones-apple,consoles' | split: ','
+      if designed_v5_keys contains designed_key
+        assign designed_stem = 'collection-banner-v5-' | append: designed_key
+        assign designed_d_big = '2400'
+        assign designed_d_h = 802
+        assign designed_m_h = 776
+      else
+        assign designed_stem = 'collection-banner-v2-' | append: designed_key
+        assign designed_d_big = '2752'
+        assign designed_d_h = 574
+        assign designed_m_h = 1000
+      endif
       assign designed_d = designed_stem | append: '-desktop-'
       assign designed_m = designed_stem | append: '-mobile-'
     -%}
-    {%- comment -%} The artwork's own "לרכישה" button leads to the products below. {%- endcomment -%}
+    {%- comment -%} The whole artwork leads to the products below. {%- endcomment -%}
     <a class="collection__banner collection__banner--designed" href="#ProductGridContainer-{{ section.id }}" tabindex="-1" aria-hidden="true">
       <picture>
         <source
@@ -235,16 +251,16 @@
           srcset="{{ designed_m | append: '640.webp' | asset_url }} 640w, {{ designed_m | append: '1280.webp' | asset_url }} 1280w"
           sizes="calc(100vw - 30px)"
           width="1280"
-          height="1000"
+          height="{{ designed_m_h }}"
         >
         <img
           class="collection__banner-img"
           src="{{ designed_d | append: '1600.webp' | asset_url }}"
-          srcset="{{ designed_d | append: '1100.webp' | asset_url }} 1100w, {{ designed_d | append: '1600.webp' | asset_url }} 1600w, {{ designed_d | append: '2752.webp' | asset_url }} 2752w"
+          srcset="{{ designed_d | append: '1100.webp' | asset_url }} 1100w, {{ designed_d | append: '1600.webp' | asset_url }} 1600w, {{ designed_d | append: designed_d_big | append: '.webp' | asset_url }} {{ designed_d_big }}w"
           sizes="(min-width: 1360px) 1320px, calc(100vw - 30px)"
           alt=""
-          width="2752"
-          height="574"
+          width="{{ designed_d_big }}"
+          height="{{ designed_d_h }}"
           loading="eager"
           fetchpriority="high"
         >
