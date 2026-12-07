@@ -12,22 +12,6 @@
     "hero": {
       "type": "hero-slideshow",
       "blocks": {
-        "slide_6A4MiP": {
-          "type": "slide",
-          "settings": {
-            "image": "shopify://shop_images/c7085f4be235a40a571049a5aa712e7f.png",
-            "image_mobile": "shopify://shop_images/3dbd9205b7a539680f3978eb47d36fe1.png",
-            "alt": "מגוון שואבים שוטפים החל מ890₪ לרכישה",
-            "link": "shopify://collections/vacuums",
-            "video_on_mobile": false,
-            "heading": "",
-            "text": "",
-            "button_label": "",
-            "text_position": "start",
-            "text_position_mobile": "bottom",
-            "text_color": "dark"
-          }
-        },
         "slide_C6EFG3": {
           "type": "slide",
           "settings": {
@@ -44,45 +28,13 @@
             "text_color": "dark"
           }
         },
-        "slide-galaxy-s26": {
-          "type": "slide",
-          "settings": {
-            "image": "shopify://shop_images/site_banner_18.png",
-            "image_mobile": "shopify://shop_images/mobile_18.png",
-            "alt": "IPHONE 18 PRO",
-            "link": "shopify://collections/iphone-18-pro-pro-max",
-            "video_on_mobile": false,
-            "heading": "",
-            "text": "",
-            "button_label": "",
-            "text_position": "start",
-            "text_position_mobile": "bottom",
-            "text_color": "dark"
-          }
-        },
         "slide_rJ7Ppd": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/d5f4714bbc2efc64c81d7b8dc2fbde25.png",
-            "image_mobile": "shopify://shop_images/5f53654f3c6e57dcc3672f0e4c5395b7.png",
-            "alt": "רחפני dji עכשיו בחנויות ובאתר במחירי joy",
+            "image": "shopify://shop_images/joy-hero-dji-desktop-0712.png",
+            "image_mobile": "shopify://shop_images/joy-hero-dji-mobile-0712.png",
+            "alt": "רחפני DJI, עכשיו בחנויות ובאתר במחירי JOY",
             "link": "shopify://collections/drones-dji",
-            "video_on_mobile": false,
-            "heading": "",
-            "text": "",
-            "button_label": "",
-            "text_position": "start",
-            "text_position_mobile": "bottom",
-            "text_color": "dark"
-          }
-        },
-        "slide_KAWt9g": {
-          "type": "slide",
-          "settings": {
-            "image": "shopify://shop_images/950cfe59db3370b20abab7f264c2b92f.png",
-            "image_mobile": "shopify://shop_images/67315dbea43776bfbfd6b91b3f80200d.png",
-            "alt": "לרכישה טאבלטים למתוח את גבול היצירתיות, להספיק יותר, ליהנות יותר!ובמחירי JOY",
-            "link": "shopify://collections/tablets",
             "video_on_mobile": false,
             "heading": "",
             "text": "",
@@ -95,9 +47,9 @@
         "slide-joy-samsung": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-samsung-desktop-1207.jpg",
-            "image_mobile": "shopify://shop_images/joy-banner-samsung-mobile-1207.jpg",
-            "alt": "מבחר מכשירי Samsung, הדגמים המובילים במקום אחד",
+            "image": "shopify://shop_images/joy-hero-samsung-desktop-0712.png",
+            "image_mobile": "shopify://shop_images/joy-hero-samsung-mobile-0712.png",
+            "alt": "מבחר מכשירי Samsung, כל הדגמים המובילים במקום אחד",
             "link": "shopify://collections/phones-samsung",
             "video_on_mobile": false,
             "heading": "",
@@ -111,8 +63,8 @@
         "slide-joy-ipad": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-ipad-desktop-1207.jpg",
-            "image_mobile": "shopify://shop_images/joy-banner-ipad-mobile-1207.jpg",
+            "image": "shopify://shop_images/joy-hero-ipad-desktop-0712.png",
+            "image_mobile": "shopify://shop_images/joy-hero-ipad-mobile-0712.png",
             "alt": "מבחר דגמי iPad לעבודה, ללימודים וליצירה",
             "link": "shopify://collections/tablets-apple",
             "video_on_mobile": false,
@@ -127,9 +79,9 @@
         "slide-joy-jbl": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-jbl-desktop-1207.jpg",
-            "image_mobile": "shopify://shop_images/joy-banner-jbl-mobile-1207.jpg",
-            "alt": "מוצרי שמע מבית JBL, אוזניות ורמקולים לכל רגע",
+            "image": "shopify://shop_images/joy-hero-jbl-desktop-0712.png",
+            "image_mobile": "shopify://shop_images/joy-hero-jbl-mobile-0712.png",
+            "alt": "כל מוצרי השמע מבית JBL",
             "link": "shopify://collections/audio-jbl",
             "video_on_mobile": false,
             "heading": "",
@@ -143,9 +95,9 @@
         "slide-joy-playstation": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/joy-banner-playstation-desktop-1207.jpg",
-            "image_mobile": "shopify://shop_images/joy-banner-playstation-mobile-1207.jpg",
-            "alt": "מוצרי PlayStation: קונסולות, שלטים ואביזרים",
+            "image": "shopify://shop_images/joy-hero-playstation-desktop-0712.png",
+            "image_mobile": "shopify://shop_images/joy-hero-playstation-mobile-0712.png",
+            "alt": "מוצרי PlayStation: קונסולות, בקרים ואביזרים",
             "link": "shopify://collections/playstation",
             "video_on_mobile": false,
             "heading": "",
@@ -158,15 +110,12 @@
         }
       },
       "block_order": [
-        "slide_6A4MiP",
         "slide-joy-samsung",
         "slide_C6EFG3",
         "slide-joy-ipad",
-        "slide-galaxy-s26",
-        "slide-joy-jbl",
         "slide_rJ7Ppd",
-        "slide-joy-playstation",
-        "slide_KAWt9g"
+        "slide-joy-jbl",
+        "slide-joy-playstation"
       ],
       "settings": {
         "label": "באנרים ראשיים",
