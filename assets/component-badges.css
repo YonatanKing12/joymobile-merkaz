@@ -305,10 +305,10 @@
   }
 }
 
-/* "ישר מהספק" (drop-ship products): the same disc and motion, with the glow in the artwork's orange and navy. */
+/* "ישירות מהיבואן" (drop-ship products): the same disc and motion, with the glow in the artwork's mint and navy. */
 .sale-badge--supplier {
-  --sale-glow: #ff7a1a;
-  --sale-glow-deep: #0b2a7a;
+  --sale-glow: #56d2aa;
+  --sale-glow-deep: #060433;
 }
 
 /* Phones (cards ≈155–175px wide): a smaller disc, about a third of the well. */
