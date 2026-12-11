@@ -38,8 +38,8 @@
   assign desc_bottom = ''
   # Old shipping sentence in a collection's admin description (24.11.2026: no free shipping, 39 ₪ base).
   assign coll_desc = collection.description | replace: 'משלוח עולה 24 ₪ להזמנה, וחינם בהזמנה בסך 3,000 ₪ ומעלה.', 'משלוח עד הבית עולה 39 ₪ להזמנה, במוצרים בינוניים 49 ₪ ובמוצרים גדולים ובטלוויזיות 115 ₪.'
-  # 30.11.2026: home delivery is stated as "תוך עד 7 ימי עסקים" everywhere (Shaked).
-  assign coll_desc = coll_desc | replace: 'תסופק בתוך 7 ימי עסקים', 'תסופק תוך עד 7 ימי עסקים'
+  # 30.11.2026: home delivery is stated as one phrase everywhere (Shaked); 11.12.2026: up to 10 business days (owner).
+  assign coll_desc = coll_desc | replace: 'תסופק בתוך 7 ימי עסקים', 'תסופק תוך עד 10 ימי עסקים' | replace: 'תסופק תוך עד 7 ימי עסקים', 'תסופק תוך עד 10 ימי עסקים'
   if coll_desc != blank
     case section.settings.description_position
       when 'top'

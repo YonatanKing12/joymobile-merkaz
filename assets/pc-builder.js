@@ -1339,7 +1339,7 @@ class PcBuilder {
         </tfoot>
       </table>
       <ul class="pcb-quote__terms" role="list">
-        <li>${html(this.d.delivery || 'אספקה עד 7 ימי עסקים')}, מיום התשלום.</li>
+        <li>${html(this.d.delivery || 'אספקה עד 10 ימי עסקים')}, מיום התשלום.</li>
         <li>המחשב מורכב ונבדק אצלנו לפני המשלוח. ${quoteCheck.unverified.length ? `הרכיבים נבדקו להתאמה זה לזה. נציג יאשר לפני ההרכבה: ${html(quoteCheck.unverified.join(', '))}.` : 'כל הרכיבים נבדקו להתאמה זה לזה.'}</li>
         ${pay ? `<li>תשלום: עד ${pay.count} תשלומים ללא ריבית${pay.max ? `, או עד ${pay.max} תשלומים בריבית` : ''}.</li>` : ''}
         <li>ההצעה בתוקף ${QUOTE_HOURS} שעות ובכפוף למלאי. המחירים כוללים מע״מ.</li>
