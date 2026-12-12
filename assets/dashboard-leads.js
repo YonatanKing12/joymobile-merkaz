@@ -14,7 +14,7 @@
 //   one is not sent; `website` is the honeypot; an unchanged resend reuses its requestId (the dashboard keeps it once).
 //   marketingConsent is true only when the visitor ticked the optional "אשמח לקבל עדכונים" box: the privacy box is
 //   not consent to advertising.
-const LEADS_ENDPOINT = 'https://joy-mobile-online.onrender.com/api/public/leads';
+const LEADS_ENDPOINT = 'https://dashboard.joymobile.co.il/api/public/leads';
 // The dashboard refuses a body over 8 KB (LEAD_BODY_MAX_BYTES).
 const BODY_LIMIT = 7900;
 const MESSAGE_MAX = 2000;

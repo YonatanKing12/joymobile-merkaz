@@ -5,7 +5,7 @@
   the customer fills the form on their own phone.
   - Store: STORE is "eilat" on the Eilat shop and "national" elsewhere (as on the iPhone Duo page).
   - Sign-ups go to the Joy Mobile dashboard (LEADS_ENDPOINT, at the top of the script: POST /api/public/leads on
-    https://joy-mobile-online.onrender.com) with source "club-landing-page"; it keeps the member in the store whose
+    https://dashboard.joymobile.co.il) with source "club-landing-page"; it keeps the member in the store whose
     domain sent the page, with the seller of the page's ?ref= code, and answers {accepted, requestId, code}. The code is
     shown on the success screen for the team at the counter. No gift is named on the page (the owner's decision).
   - The ID number (תעודת זהות) is checked with the Israeli check digit here and again by the dashboard, which keeps it
@@ -113,7 +113,7 @@ fieldset.club-field{border:0;margin:0;padding:0}.club-choices{display:grid;grid-
 <footer class="club-footer"><p><span id="club-brand-name"></span> · <a href="{{ privacy_url }}" target="_blank" rel="noopener noreferrer">מדיניות הפרטיות</a></p></footer>
 <script>
 // The Joy Mobile dashboard that receives the sign-ups (see the comment at the top of this section).
-const LEADS_ENDPOINT='https://joy-mobile-online.onrender.com/api/public/leads';
+const LEADS_ENDPOINT='https://dashboard.joymobile.co.il/api/public/leads';
 const CLUB_SOURCE='club-landing-page';
 const CLUB_CONSENT_VERSION='20261020-1';
 const STORE={{ store | json }};

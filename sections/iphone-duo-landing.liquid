@@ -7,7 +7,7 @@
     pickup at the Eilat branches; national: VAT included, home delivery, no pickup).
   - Images: JOY's are theme assets (iphone-duo-*.webp); Apple's product images stay hotlinked from apple.com.
   - Leads go to the Joy Mobile dashboard (LEADS_ENDPOINT, at the top of the script: POST /api/public/leads
-    on https://joy-mobile-online.onrender.com), which keeps each lead in the store whose domain sent it
+    on https://dashboard.joymobile.co.il), which keeps each lead in the store whose domain sent it
     and answers the receipt {accepted, requestId} the form waits for. It accepts only the stores' own
     domains, and a privacy URL on the sending store's own domain. The source stays the original page's
     ("iphone18-launch-page"): the dashboard files it under the campaign "iphone-duo".
@@ -116,7 +116,7 @@ body,.product-explorer{background:var(--duo-pearl)}
 <a class="skip" href="#lead">דילוג לטופס ההרשמה</a><div id="app"></div><noscript><p class="wrap">כדי לבחור צבע ולשלוח את הפרטים, יש להפעיל JavaScript בדפדפן.</p></noscript>
 <script>
 // The Joy Mobile dashboard that receives the registrations (see the comment at the top of this section).
-const LEADS_ENDPOINT='https://joy-mobile-online.onrender.com/api/public/leads';
+const LEADS_ENDPOINT='https://dashboard.joymobile.co.il/api/public/leads';
 // JOY images are theme assets; Apple's product images stay hotlinked from apple.com, as on the original page.
 const JOY_ASSETS={
  logo:{{ 'iphone-duo-joy-mobile-logo.webp' | asset_url | json }},

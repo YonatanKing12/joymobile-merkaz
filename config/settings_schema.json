@@ -1225,7 +1225,7 @@
         "id": "back_in_stock_endpoint",
         "label": "כתובת הדאשבורד לבקשות",
         "info": "לאן הטופס שולח (POST). ריק: הכפתור \"עדכנו אותי כשחוזר\" לא מוצג.",
-        "default": "https://joy-mobile-online.onrender.com/api/public/back-in-stock"
+        "default": "https://dashboard.joymobile.co.il/api/public/back-in-stock"
       }
     ]
   }
