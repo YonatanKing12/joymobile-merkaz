@@ -7,21 +7,31 @@
 
   Precedence, first match wins:
   1. Tags (exact): "יד שניה" or "יד שנייה" → used, "מחודש" → refurbished, "מקביל" → parallel.
-     Such a product is never official, whatever the metafields or the title say.
+     Such a product is never official, whatever the metafields or the title say. A variant's own
+     custom.channel_tag replaces the product's tags, and there "רשמי" → official (the per-variant
+     channel the dashboard writes, as its lib/commerce.ts resolveImportChannel reads it).
   2. Metafields: custom.warranty_channel naming "מקביל" → parallel; custom.warranty_official
      true → official; custom.warranty_channel naming "יבואן רשמי" → official; any other
      custom.warranty_channel text (a warranty provider such as "DCS") → other.
   3. Nothing: the channel is unknown and nothing is printed.
   Not sources, on purpose: the title suffix (" – יבואן רשמי", written by the POS import; on
-  some products it contradicts the tags) and the tag "רשמי". "Official" is only ever the
-  owner's explicit metafield.
+  some products it contradicts the tags) and the product tag "רשמי". "Official" is only ever the
+  owner's explicit metafield, or the variant's own channel.
+
+  The warranty giver: custom.warranty_channel holds the giver ("סאני", "DCS"), the channel
+  ("יבואן רשמי"), or both ("סאני · יבואן רשמי", "ש.מ.ל - יבואן רשמי"). The selected variant's own
+  value first. A merged product (one page, variants of several channels: each variant has a
+  custom.channel_tag) uses the product's value only for a variant of the product's own channel,
+  or for an official variant when the product's value names no channel: the product's giver is
+  the main listing's, so a parallel variant never shows the official importer (17.12.2026,
+  Galaxy Tab S10 FE: "יבוא מקביל · סאני" on the CellNow variant).
 
   Label (default output), the words after the warranty months:
-  - from a tag: "יבוא מקביל" for parallel (used and refurbished already say so in the title and
-    the schema itemCondition), then the custom.warranty_channel text when it names a warranty
-    provider and not an import channel (no "יבוא", "מקביל" or "רשמי" in it): "יבוא מקביל · DCS".
-  - from the metafields: the custom.warranty_channel text, else "יבואן רשמי" when
-    custom.warranty_official is true (the rule product-specs and product-trust had before).
+  - official and parallel: the channel, then the giver without the channel words, when the giver
+    does not name the other channel: "יבואן רשמי · סאני", "יבוא מקביל · DCS", "יבוא מקביל".
+  - used and refurbished (the title and the schema itemCondition already say so): the giver when
+    it names no import channel.
+  - other: the custom.warranty_channel text as it is.
 
   @param {product} product - The product (its selected or first available variant is read first).
   @param {string} [format] - 'label' (default) or 'key': official | parallel | used | refurbished | other, or nothing.
@@ -31,21 +41,20 @@
   {%- capture channel_key -%}{%- render 'import-channel', product: product, format: 'key' -%}{%- endcapture -%}
 {% enddoc %}
 {%- liquid
-  # A merged product (one page, several import channels as variants) keeps the channel and the
-  # warranty on each variant: custom.channel_tag ("מקביל", "רשמי", "מחודש", "יד שניה") and the
-  # same warranty metafields. The selected variant's values win; a product without them uses
-  # its own tags and metafields as before.
   assign ic_variant = product.selected_or_first_available_variant
   assign ic_vtag = ic_variant.metafields.custom.channel_tag.value | strip
-  assign ic_text = ic_variant.metafields.custom.warranty_channel.value | default: product.metafields.custom.warranty_channel.value | strip
+  assign ic_vtext = ic_variant.metafields.custom.warranty_channel.value | strip
+  assign ic_ptext = product.metafields.custom.warranty_channel.value | strip
+  assign ic_pofficial = product.metafields.custom.warranty_official.value
   assign ic_official = ic_variant.metafields.custom.warranty_official.value
   if ic_official == nil
-    assign ic_official = product.metafields.custom.warranty_official.value
+    assign ic_official = ic_pofficial
   endif
   assign ic_tags = product.tags
   if ic_vtag != blank
     assign ic_tags = ic_vtag | split: ','
   endif
+  assign ic_text = ic_vtext | default: ic_ptext
 
   assign ic_key = ''
   assign ic_from_tag = true
@@ -55,6 +64,8 @@
     assign ic_key = 'refurbished'
   elsif ic_tags contains 'מקביל'
     assign ic_key = 'parallel'
+  elsif ic_vtag != blank and ic_tags contains 'רשמי'
+    assign ic_key = 'official'
   else
     assign ic_from_tag = false
     if ic_text contains 'מקביל'
@@ -71,26 +82,74 @@
   if format == 'key'
     echo ic_key
   else
-    assign ic_label = ''
-    if ic_from_tag
-      if ic_key == 'parallel'
-        assign ic_label = 'products.product.import_parallel' | t
-      endif
-      # A provider ("DCS") is kept; a text that names an import channel would contradict the tag, or repeat it
-      # ("12 חודשים · יבוא מקביל · מקביל", 20.11.2026).
-      if ic_text != blank
-        unless ic_text contains 'יבוא' or ic_text contains 'מקביל' or ic_text contains 'רשמי'
-          if ic_label != blank
-            assign ic_label = ic_label | append: ' · '
-          endif
-          assign ic_label = ic_label | append: ic_text
+    # The giver: the variant's own; on a merged product the product's only where it belongs to this
+    # variant's channel (the product's own channel, from its tags and its own metafields).
+    assign ic_giver = ic_vtext
+    if ic_giver == blank
+      assign ic_giver = ic_ptext
+      if ic_vtag != blank
+        assign ic_pkey = ''
+        if product.tags contains 'יד שניה' or product.tags contains 'יד שנייה'
+          assign ic_pkey = 'used'
+        elsif product.tags contains 'מחודש'
+          assign ic_pkey = 'refurbished'
+        elsif product.tags contains 'מקביל' or ic_ptext contains 'מקביל'
+          assign ic_pkey = 'parallel'
+        elsif ic_pofficial == true or ic_ptext contains 'יבואן רשמי'
+          assign ic_pkey = 'official'
+        endif
+        unless ic_pkey == ic_key or ic_key == 'official' and ic_pkey == ''
+          assign ic_giver = ''
         endunless
       endif
+    endif
+
+    assign ic_label = ''
+    if ic_key == 'official' or ic_key == 'parallel'
+      if ic_key == 'official'
+        assign ic_label = 'products.product.warranty_official' | t
+        assign ic_other_channel = 'מקביל'
+      else
+        assign ic_label = 'products.product.import_parallel' | t
+        assign ic_other_channel = 'רשמי'
+      endif
+      # The giver's name without the channel words ("סאני · יבואן רשמי" → "סאני", "ש.מ.ל - יבואן רשמי" →
+      # "ש.מ.ל"); none when it names the other channel, or only a channel.
+      assign ic_name = ''
+      unless ic_giver contains ic_other_channel
+        assign ic_parts = ic_giver | remove: 'יבוא מקביל' | remove: 'יבואן רשמי' | remove: 'יבוא רשמי' | split: '·'
+        for ic_raw in ic_parts
+          assign ic_part = ic_raw | strip
+          assign ic_edge = ic_part | slice: -1
+          if ic_edge == '-' or ic_edge == '–'
+            assign ic_cut = ic_part.size | minus: 1
+            assign ic_part = ic_part | slice: 0, ic_cut | strip
+          endif
+          assign ic_edge = ic_part | slice: 0
+          if ic_edge == '-' or ic_edge == '–'
+            assign ic_cut = ic_part.size | minus: 1
+            assign ic_part = ic_part | slice: 1, ic_cut | strip
+          endif
+          if ic_part == blank or ic_part == 'מקביל' or ic_part == 'רשמי'
+            continue
+          endif
+          if ic_name != blank
+            assign ic_name = ic_name | append: ' · '
+          endif
+          assign ic_name = ic_name | append: ic_part
+        endfor
+      endunless
+      if ic_name != blank
+        assign ic_label = ic_label | append: ' · ' | append: ic_name
+      endif
+    elsif ic_from_tag
+      # Used and refurbished: a provider ("DCS") is kept; a text that names an import channel would
+      # contradict the tag, or repeat it ("12 חודשים · יבוא מקביל · מקביל", 20.11.2026).
+      unless ic_giver contains 'יבוא' or ic_giver contains 'מקביל' or ic_giver contains 'רשמי'
+        assign ic_label = ic_giver
+      endunless
     else
       assign ic_label = ic_text
-      if ic_label == blank and ic_key == 'official'
-        assign ic_label = 'products.product.warranty_official' | t
-      endif
     endif
     echo ic_label
   endif
