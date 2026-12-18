@@ -13,7 +13,7 @@
   - custom.joy_pack_variants (list.variant_reference): every variant the packs use. The JSON only points at them,
     so the full name, photo, price and availability always come from Shopify.
 
-  A pack is shown only when every item resolves to an available variant of a published product and it saves at least
+  A pack is shown only when every item resolves to an available variant of a published product with a photo, and it saves at least
   a shekel. The card's picture is a composition of its items' own photos (the case large), never a drawn pack picture:
   what is shown is exactly what is in the box (README). Prices: the pack price, "בנפרד X ₪" (the items' current prices, to the nearest shekel; a new pack has no
   previous price, so nothing is struck out) and "חוסכים Y ₪" (X minus the pack price, to the nearest shekel). No pack
@@ -112,6 +112,12 @@
           endif
         endfor
         if jp_v == nil or jp_v.available != true or jp_v.product.published_at == blank
+          assign jp_missing = true
+          break
+        endif
+        # No photo, no pack (owner, 18.12): a card with an empty picture tile looks broken.
+        assign jp_photo = jp_v.featured_media.preview_image | default: jp_v.featured_image | default: jp_v.product.featured_media.preview_image
+        if jp_photo == blank
           assign jp_missing = true
           break
         endif

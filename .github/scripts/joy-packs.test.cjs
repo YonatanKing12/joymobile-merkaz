@@ -352,3 +352,13 @@ test("the banner follows the phone's maker: Apple's on an iPhone, Samsung's on a
   assert.match(xiaomi, /class="jp-entry"/);
   assert.doesNotMatch(xiaomi, /jp-banner/);
 });
+
+test("no photo, no pack: a pack whose item has no photo is not shown (owner, 18.12)", () => {
+  const all = renderPacks();
+  assert.match(all, /data-pack="joy"|data-jp-pack="joy"|jp-card--joy|"joy"/);
+  const noCasePhoto = phone({ images: (v) => (/GripCase/.test(v.product_title) ? null : v.image) });
+  const html = renderPacks({ product: noCasePhoto });
+  const before = (all.match(/class="jp-card[ "]/g) || []).length;
+  const after = (html.match(/class="jp-card[ "]/g) || []).length;
+  assert.ok(after < before, `expected fewer cards without the case photo (${before} → ${after})`);
+});
