@@ -1543,3 +1543,17 @@ html.no-js .product-wishlist {
     white-space: nowrap;
   }
 }
+
+/* Owner, 18.12.2026: a shorter product page. On phones the short description is left out (the full description
+   stays in "מידע נוסף" below), and no rule closes the buy buttons on any screen: the accessory packs strip follows. */
+@media (max-width: 767px) {
+  .product-block--excerpt {
+    display: none;
+  }
+}
+
+.product-buy,
+.product__buy > .product-block--price:has(+ .product-block--buy),
+.product__buy > .product-block--price + .product-block--buy {
+  border-block-end: 0;
+}
