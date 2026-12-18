@@ -163,12 +163,9 @@ test("the promo picture follows the phone's maker and the pack: iPhone's or Gala
   assert.doesNotMatch(told, /pure-pack\.webp/);
 });
 
-test("JOY's mark on every picture: the green logo on Joy's light ground, the white one on Pure and Premium, decorative", () => {
+test("JOY's mark is drawn in the owner's pictures: no overlay logo (18.12)", () => {
   const html = renderPacks();
-  assert.equal(logo(html, "joy"), "/assets/logo-joy.png");
-  assert.equal(logo(html, "pure"), "/assets/logo-joy-light.png");
-  assert.equal(logo(html, "premium"), "/assets/logo-joy-light.png");
-  assert.equal((html.match(/class="jp-card__logo"/g) || []).length, 3);
+  assert.equal((html.match(/class="jp-card__logo"/g) || []).length, 0);
 });
 
 // What a label may say about its item, checked against the item's own title: a wattage, MagSafe, magnets, a cable, a

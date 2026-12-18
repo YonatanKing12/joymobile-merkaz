@@ -257,7 +257,7 @@
               assign jp_logo = 'logo-joy-light.png'
             endif
           -%}
-          <img class="jp-card__logo" src="{{ jp_logo | asset_url }}" alt="" aria-hidden="true" width="871" height="249" loading="lazy" decoding="async">
+          {%- comment -%} The JOY mark and the brands are drawn in the owner's pictures (18.12), so no overlay logo. {%- endcomment -%}
         {%- endif -%}
         {%- if jp_badge != blank -%}
           <span class="jp-card__badge">{{ jp_badge | escape }}</span>
