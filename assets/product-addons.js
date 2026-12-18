@@ -1,4 +1,5 @@
 /* "השלימו את הערכה" — snippets/product-addons.liquid (the shell) + sections/product-addons.liquid (tiles).
+ * "הערכה ל־…" — the same element in kit mode (data-pa-mode="kit", snippets/addon-kit): see class Kit below.
  *
  * The product's own buttons are the add-ons' buttons. Ticked tiles ride along with the device: the
  * product form (assets/product.js) asks this element for selectedItems() and sends the device and
@@ -25,14 +26,18 @@
  * what the theme's "no money in JS" rule is actually protecting: a format that cannot drift from the
  * shop's. The authoritative total is still the cart drawer's, which the note under the sum says.
  */
-import { define, emit, formatMoney, on, sectionIdOf, searchSection } from '@theme/global';
+import { define, emit, formatMoney, lockScroll, on, sectionIdOf, searchSection } from '@theme/global';
 import { addItems } from '@theme/cart';
-import { recProperties, recScan } from '@theme/rec-tracking';
+import { recEvent, recProperties, recScan } from '@theme/rec-tracking';
 
 const SECTION = 'product-addons';
 
 class ProductAddons extends HTMLElement {
   connectedCallback() {
+    if (this.dataset.paMode === 'kit') {
+      this.kit = new Kit(this);
+      return;
+    }
     /* The pills are found by [role=tablist], the attribute the markup must carry anyway. */
     this.tablist = this.querySelector('[role="tablist"]');
     this.panels = [...this.querySelectorAll('[data-pa-panel]')];
@@ -123,6 +128,12 @@ class ProductAddons extends HTMLElement {
      reconnects it. A load aborted on the way must not stay 'pending', or load() would skip that panel
      for the rest of the visit. */
   disconnectedCallback() {
+    if (this.kit) {
+      this.kit.destroy();
+      this.kit = null;
+      this.publish(0);
+      return;
+    }
     this.observer?.disconnect();
     this.rowObserver?.disconnect();
     this.stopWaiting();
@@ -141,6 +152,7 @@ class ProductAddons extends HTMLElement {
   /* What the product form adds alongside the device. Each line carries where it came from in hidden
      properties (assets/rec-tracking.js): this module, the device's handle and the tile's place in its group. */
   selectedItems() {
+    if (this.kit) return this.kit.selectedItems();
     if (this.hidden) return [];
     return this.checked.map((c) => ({
       id: Number(c.closest('[data-pa-item]').dataset.paVariant),
@@ -151,6 +163,7 @@ class ProductAddons extends HTMLElement {
 
   /* After a successful add: untick everything, so a second press adds the device alone. */
   clear() {
+    if (this.kit) return this.kit.clear();
     this.checked.forEach((c) => { c.checked = false; });
     this.refresh();
     this.say(this.pick('paStrAdded'));
@@ -158,7 +171,14 @@ class ProductAddons extends HTMLElement {
 
   /* An add that failed part-way: the cart drawer already shows what really went in. */
   fail(message) {
+    if (this.kit) return this.kit.showError(message);
     this.showError(message || this.str.paStrError);
+  }
+
+  /* The national "קנייה עכשיו" asks before it leaves for checkout (assets/product.js): resolves to the items
+     and the device's extra properties to send, or null when the shopper closed the sheet (stay on the page). */
+  beforeCheckout() {
+    return this.kit ? this.kit.beforeCheckout() : Promise.resolve({ extras: [], deviceProps: {} });
   }
 
   get quantity() {
@@ -604,6 +624,445 @@ class ProductAddons extends HTMLElement {
       this.submit.removeAttribute('aria-busy');
       this.refresh();
     }
+  }
+}
+
+/* ---------- "הערכה ל־<model>" (snippets/addon-kit) ----------
+ * One row per need (charger, screen protector, case), each with its recommended item and, behind "החלפה (N)",
+ * the group's next items. The row's checkbox is the whole choice: ticked rows ride along with the device's
+ * buttons (selectedItems), nothing is ticked for the shopper, and "כל הערכה" ticks every row when pressed.
+ * The device's headline price is never touched: the bar under the rows says "+X ₪ (N אביזרים)", and the buy
+ * buttons keep their "+N" badge (publish on the section root). Every price on a row is server-rendered; the
+ * two sums (ticked, and the whole kit) are printed with the shop's money_format like the tabs' total.
+ * Swatches pick a case's colour: the row's item takes that variant (its id, price and photo) and the row is
+ * ticked, since picking a colour is the shopper choosing it.
+ * The sheet ("רגע לפני התשלום", national only) is built here from the rows as they are at that moment. */
+const SHEET_KEY = 'joy:rec-exp:buynow-sheet';
+const SHEET_SHOWN = 'joy:rec-exp:buynow-sheet-shown';
+
+/* The visitor's arm of the buy now test: kept in localStorage so a returning visitor stays in it. */
+function sheetArm(split) {
+  const share = Math.min(100, Math.max(0, Number(split) || 0));
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHEET_KEY) || 'null');
+    if (saved && (saved.arm === 'sheet' || saved.arm === 'control') && saved.split === share) return saved.arm;
+  } catch {
+    /* storage blocked: a fresh draw each time */
+  }
+  const arm = Math.random() * 100 < share ? 'sheet' : 'control';
+  try {
+    localStorage.setItem(SHEET_KEY, JSON.stringify({ arm, split: share }));
+  } catch {
+    /* ignore */
+  }
+  return arm;
+}
+
+class Kit {
+  constructor(host) {
+    this.host = host;
+    this.str = host.dataset;
+    this.rows = [...host.querySelectorAll('[data-pa-row]')];
+    this.allButton = host.querySelector('[data-pa-kit-all]');
+    this.totalBox = host.querySelector('[data-pa-kit-total]');
+    this.extraBox = host.querySelector('[data-pa-kit-extra]');
+    this.deviceBox = host.querySelector('.pa-kit__sum-device [dir="ltr"]');
+    this.subBox = host.querySelector('[data-pa-sub]');
+    this.subText = this.subBox?.textContent || '';
+    this.bar = host.querySelector('[data-pa-bar]');
+    this.submit = host.querySelector('[data-pa-submit]');
+    this.label = host.querySelector('[data-pa-submit-label]');
+    this.live = host.querySelector('[data-pa-live]');
+    this.errorBox = host.querySelector('[data-pa-error]');
+    this.sheet = host.querySelector('[data-pa-sheet]');
+    this.sectionId = sectionIdOf(host);
+    this.root = host.closest('.shopify-section') || document.body;
+    host.root = this.root; // ProductAddons.publish() puts the "+N" badge on the section root
+    this.base = Number(host.dataset.paBase) || 0;
+    this.available = host.dataset.paAvailable !== 'false';
+    this.moneyFormat = host.dataset.paMoney || '{{amount_no_decimals_with_comma_separator}} ₪';
+
+    this.rows.forEach((row) => this.buildAlts(row));
+    host.addEventListener('change', this);
+    host.addEventListener('click', this);
+    host.addEventListener('keydown', this);
+    this.onSubmit = () => this.addAlone();
+    this.submit?.addEventListener('click', this.onSubmit);
+    this.offVariant = on('variant:changed', ({ detail: { variant, sectionId } }) => {
+      if (sectionId !== this.sectionId || !variant) return;
+      this.base = Number(variant.price) || 0;
+      this.available = variant.available !== false;
+      this.refresh();
+    });
+    this.onQuantity = (e) => {
+      if (e.target.matches?.('input[name="quantity"]')) this.refresh();
+    };
+    this.root.addEventListener('change', this.onQuantity);
+    this.refresh();
+    recScan(host);
+  }
+
+  destroy() {
+    this.offVariant?.();
+    this.root?.removeEventListener('change', this.onQuantity);
+    this.submit?.removeEventListener('click', this.onSubmit);
+    if (this.sheet?.open) this.sheet.close();
+  }
+
+  money(cents) { return formatMoney(cents, this.moneyFormat); }
+  opt(row) { return row.querySelector('[data-pa-opt]:not([hidden])') || row.querySelector('[data-pa-opt]'); }
+  check(row) { return row.querySelector('[data-pa-check]'); }
+  get ticked() { return this.rows.filter((row) => this.check(row)?.checked); }
+  priceOf(row) { return Number(this.opt(row)?.dataset.paPrice) || 0; }
+
+  get quantity() {
+    const input = this.root.querySelector('input[name="quantity"]');
+    return Math.max(1, Number(input?.value) || 1);
+  }
+
+  props(row, slot, extra = {}) {
+    const opt = this.opt(row);
+    return recProperties(opt || row, {
+      _rec_pos: this.rows.indexOf(row) + 1,
+      _rec_need: row.dataset.paNeed,
+      _rec_opt: opt?.dataset.paOpt,
+      _rec_slot: slot,
+      ...extra,
+    });
+  }
+
+  selectedItems() {
+    return this.ticked.map((row) => ({
+      id: Number(this.opt(row).dataset.paVariant),
+      quantity: 1,
+      properties: this.props(row, this.check(row).dataset.paVia === 'all' ? 'pdp_kit_all' : 'pdp_kit'),
+    }));
+  }
+
+  clear() {
+    this.rows.forEach((row) => {
+      const box = this.check(row);
+      if (box) {
+        box.checked = false;
+        box.dataset.paVia = '';
+      }
+    });
+    this.refresh();
+    this.say(this.available ? this.bar?.dataset.paStrAdded : this.bar?.dataset.paStrAddedSolo);
+  }
+
+  say(text) {
+    if (!this.live || !text) return;
+    this.live.textContent = '';
+    clearTimeout(this.sayTimer);
+    this.sayTimer = setTimeout(() => { this.live.textContent = text; }, 120);
+  }
+
+  showError(message) {
+    if (!this.errorBox) return;
+    this.errorBox.textContent = message || this.bar?.dataset.paStrError || '';
+    this.errorBox.hidden = false;
+  }
+
+  hideError() {
+    if (!this.errorBox) return;
+    this.errorBox.hidden = true;
+    this.errorBox.textContent = '';
+  }
+
+  /* "{amount}" in a template becomes the sum, left to right ("+99 ₪"), whatever the line around it. */
+  fill(el, template, cents, count) {
+    el.replaceChildren();
+    const [before, after = ''] = (template || '{amount}').replace('{count}', count).split('{amount}');
+    const amount = document.createElement('span');
+    amount.dir = 'ltr';
+    amount.textContent = `+${this.money(cents)}`;
+    el.append(before, amount, after);
+  }
+
+  /* The alternatives under "החלפה (N)": one button per item of the row, built from the items themselves. */
+  buildAlts(row) {
+    const list = row.querySelector('[data-pa-alt-list]');
+    if (!list) return;
+    list.replaceChildren(...[...row.querySelectorAll('[data-pa-opt]')].map((opt) => {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pa-kit__alt';
+      button.dataset.paPick = opt.dataset.paOpt;
+      const media = opt.querySelector('.pa-kit__media')?.cloneNode(true);
+      const title = document.createElement('span');
+      title.className = 'pa-kit__alt-title';
+      title.textContent = opt.dataset.paTitle || '';
+      const price = document.createElement('span');
+      price.className = 'pa-kit__alt-price';
+      price.dir = 'ltr';
+      price.textContent = opt.querySelector('[data-pa-opt-price]')?.textContent || '';
+      button.setAttribute('aria-label', (this.str.paStrAltChoose || '{title}').replace('{title}', `${opt.dataset.paTitle || ''} ${price.textContent}`));
+      if (media) button.append(media);
+      button.append(title, price);
+      li.append(button);
+      return li;
+    }));
+    this.paintAlts(row);
+  }
+
+  paintAlts(row) {
+    const current = this.opt(row)?.dataset.paOpt;
+    row.querySelectorAll('[data-pa-pick]').forEach((button) => {
+      button.closest('li').hidden = button.dataset.paPick === current;
+    });
+  }
+
+  toggleAlts(row, open) {
+    const button = row.querySelector('[data-pa-swap]');
+    const panel = row.querySelector('[data-pa-alts]');
+    if (!button || !panel) return;
+    const next = open ?? panel.hidden;
+    panel.hidden = !next;
+    button.setAttribute('aria-expanded', String(next));
+    if (next) {
+      panel.querySelector('li:not([hidden]) button')?.focus();
+      recEvent('alt', { source: 'product_addons', slot: 'pdp_kit', anchor: this.host.dataset.recAnchor, items: [this.opt(row)?.dataset.paHandle].filter(Boolean) });
+    }
+  }
+
+  pick(row, index) {
+    row.querySelectorAll('[data-pa-opt]').forEach((opt) => { opt.hidden = opt.dataset.paOpt !== index; });
+    row.querySelectorAll('[data-pa-swatches]').forEach((group) => { group.hidden = group.dataset.paSwatches !== index; });
+    this.paintAlts(row);
+    const box = this.check(row);
+    box.checked = true;
+    box.dataset.paVia = '';
+    this.toggleAlts(row, false);
+    box.focus();
+    this.refresh();
+    this.say((this.str.paStrSwapped || '').replace('{title}', this.opt(row)?.dataset.paTitle || ''));
+  }
+
+  swatch(button) {
+    const row = button.closest('[data-pa-row]');
+    const group = button.closest('[data-pa-swatches]');
+    const opt = row?.querySelector(`[data-pa-opt="${group?.dataset.paSwatches}"]`);
+    if (!opt) return;
+    group.querySelectorAll('[data-pa-swatch]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    opt.dataset.paVariant = button.dataset.variant;
+    opt.dataset.paPrice = button.dataset.price;
+    const price = opt.querySelector('[data-pa-opt-price]');
+    if (price && button.dataset.priceText) price.textContent = button.dataset.priceText;
+    const img = opt.querySelector('img');
+    if (img && button.dataset.img) {
+      img.removeAttribute('srcset');
+      img.src = button.dataset.img;
+    }
+    const box = this.check(row);
+    box.checked = true;
+    box.dataset.paVia = '';
+    this.buildAlts(row);
+    this.refresh();
+    this.say((this.str.paStrTicked || '').replace('{title}', `${opt.dataset.paTitle || ''} ${button.title || ''}`.trim()));
+  }
+
+  toggleAll() {
+    const all = this.ticked.length === this.rows.length;
+    this.rows.forEach((row) => {
+      const box = this.check(row);
+      box.checked = !all;
+      box.dataset.paVia = all ? '' : 'all';
+    });
+    this.refresh();
+    this.say(all ? this.str.paStrUnticked?.replace('{title}', '') : this.str.paStrAllTicked);
+  }
+
+  handleEvent(e) {
+    if (e.type === 'change') {
+      const box = e.target.closest('[data-pa-check]');
+      if (!box) return;
+      box.dataset.paVia = '';
+      this.refresh();
+      const title = this.opt(box.closest('[data-pa-row]'))?.dataset.paTitle || '';
+      this.say(((box.checked ? this.str.paStrTicked : this.str.paStrUnticked) || '').replace('{title}', title));
+      return;
+    }
+    if (e.type === 'keydown') {
+      if (e.key !== 'Escape') return;
+      const panel = e.target.closest('[data-pa-alts]');
+      if (!panel || panel.hidden) return;
+      const row = panel.closest('[data-pa-row]');
+      this.toggleAlts(row, false);
+      row.querySelector('[data-pa-swap]')?.focus();
+      return;
+    }
+    const target = e.target;
+    if (target.closest('[data-pa-sheet]')) return;
+    if (target.closest('[data-pa-kit-all]')) return this.toggleAll();
+    const swap = target.closest('[data-pa-swap]');
+    if (swap) return this.toggleAlts(swap.closest('[data-pa-row]'));
+    const alt = target.closest('[data-pa-pick]');
+    if (alt) return this.pick(alt.closest('[data-pa-row]'), alt.dataset.paPick);
+    const sw = target.closest('[data-pa-swatch]');
+    if (sw) this.swatch(sw);
+  }
+
+  refresh() {
+    const ticked = this.ticked;
+    const n = ticked.length;
+    const extras = ticked.reduce((sum, row) => sum + this.priceOf(row), 0);
+    const kitTotal = this.rows.reduce((sum, row) => sum + this.priceOf(row), 0);
+    const standalone = !this.available;
+    this.host.toggleAttribute('data-pa-standalone', standalone);
+
+    if (this.deviceBox) this.deviceBox.textContent = this.money(this.base * this.quantity);
+    if (this.extraBox) {
+      this.extraBox.hidden = n === 0;
+      if (n) this.fill(this.extraBox, n === 1 ? this.str.paStrExtraOne : this.str.paStrExtraMany, extras, n);
+    }
+    if (this.totalBox) this.totalBox.textContent = `+${this.money(kitTotal)}`;
+    if (this.allButton) this.allButton.setAttribute('aria-pressed', String(n === this.rows.length));
+    this.rows.forEach((row) => row.classList.toggle('is-ticked', this.check(row)?.checked === true));
+    if (this.subBox) this.subBox.textContent = standalone ? (this.str.paStrSubSolo || this.subText) : this.subText;
+
+    if (this.submit) this.submit.disabled = n === 0;
+    if (this.label && this.bar) {
+      const s = this.bar.dataset;
+      this.label.textContent = n === 0 ? s.paStrIdle : n === 1 ? s.paStrOne : (s.paStrMany || '').replace('{count}', n);
+    }
+    /* The pay-in-full / deposit amounts by the buttons (assets/product.js) and the "+N" badge. */
+    this.host.extras = standalone ? 0 : extras;
+    this.host.extraCount = standalone ? 0 : n;
+    this.host.publish(standalone ? 0 : n);
+    emit('addons:changed', { sectionId: this.sectionId });
+    this.hideError();
+  }
+
+  /* Device sold out: the kit's own button adds the ticked rows alone. */
+  async addAlone() {
+    const items = this.selectedItems();
+    if (!items.length || !this.submit) return;
+    this.submit.disabled = true;
+    this.submit.setAttribute('aria-busy', 'true');
+    if (this.label) this.label.textContent = this.bar?.dataset.paStrBusy || '';
+    this.hideError();
+    try {
+      await addItems(items, { opener: this.submit });
+      this.clear();
+    } catch (error) {
+      this.showError(error?.message);
+    } finally {
+      this.submit.removeAttribute('aria-busy');
+      this.refresh();
+    }
+  }
+
+  /* The national buy now test (theme settings › אביזרים משלימים › "רגע לפני התשלום"). Only when the shopper
+     pressed "קנייה עכשיו" with nothing ticked: both arms are recorded (rec_exposure, and _rec_exp on the
+     device's line), and the "sheet" arm sees the sheet once a browser session. */
+  async beforeCheckout() {
+    const none = { extras: [], deviceProps: {} };
+    if (!this.sheet || !this.available || this.ticked.length || this.host.dataset.paSheetTest === undefined) return none;
+    const arm = sheetArm(this.host.dataset.paSheetTest);
+    const exp = `buynow_sheet:${arm}`;
+    const anchor = this.host.dataset.recAnchor;
+    recEvent('exposure', { source: 'product_addons', slot: 'buynow_sheet', anchor, exp });
+    let shown = false;
+    try {
+      shown = sessionStorage.getItem(SHEET_SHOWN) === '1';
+    } catch {
+      shown = false;
+    }
+    if (arm !== 'sheet' || shown) return { extras: [], deviceProps: { _rec_exp: exp } };
+    try {
+      sessionStorage.setItem(SHEET_SHOWN, '1');
+    } catch {
+      /* ignore */
+    }
+    return this.openSheet(exp);
+  }
+
+  openSheet(exp) {
+    const sheet = this.sheet;
+    const list = sheet.querySelector('[data-pa-sheet-rows]');
+    list.dataset.recExp = exp;
+    list.replaceChildren(...this.rows.map((row, i) => {
+      const opt = this.opt(row);
+      const li = document.createElement('li');
+      li.className = 'pa-sheet__row';
+      li.dataset.recItem = opt.dataset.paHandle;
+      li.dataset.paRowIndex = String(i);
+      const media = opt.querySelector('.pa-kit__media')?.cloneNode(true);
+      const text = document.createElement('span');
+      text.className = 'pa-sheet__text';
+      const need = document.createElement('span');
+      need.className = 'pa-sheet__need';
+      need.textContent = opt.querySelector('.pa-kit__need')?.textContent || '';
+      const title = document.createElement('span');
+      title.className = 'pa-sheet__title';
+      title.textContent = opt.dataset.paTitle || '';
+      text.append(need, title);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pa-sheet__add';
+      button.setAttribute('aria-pressed', 'false');
+      button.dataset.paSheetAdd = '';
+      button.setAttribute('aria-label', `${opt.dataset.paTitle || ''} ${opt.querySelector('[data-pa-opt-price]')?.textContent || ''}`);
+      const price = document.createElement('span');
+      price.dir = 'ltr';
+      price.textContent = opt.querySelector('[data-pa-opt-price]')?.textContent || '';
+      button.append(price);
+      if (media) li.append(media);
+      li.append(text, button);
+      return li;
+    }));
+
+    return new Promise((resolve) => {
+      const done = (result) => {
+        sheet.removeEventListener('click', onClick);
+        sheet.removeEventListener('cancel', onCancel);
+        if (sheet.open) sheet.close();
+        lockScroll(false);
+        resolve(result);
+      };
+      const onCancel = (e) => {
+        e.preventDefault();
+        done(null);
+      };
+      const onClick = (e) => {
+        const add = e.target.closest('[data-pa-sheet-add]');
+        if (add) {
+          add.setAttribute('aria-pressed', String(add.getAttribute('aria-pressed') !== 'true'));
+          return;
+        }
+        if (e.target === sheet || e.target.closest('[data-pa-sheet-close]')) return done(null);
+        if (e.target.closest('[data-pa-sheet-skip]')) {
+          recEvent('skip', { source: 'product_addons', slot: 'buynow_sheet', anchor: this.host.dataset.recAnchor, exp });
+          return done({ extras: [], deviceProps: { _rec_exp: exp } });
+        }
+        if (e.target.closest('[data-pa-sheet-go]')) {
+          const extras = [...list.querySelectorAll('[data-pa-sheet-add][aria-pressed="true"]')].map((button) => {
+            const li = button.closest('li');
+            const row = this.rows[Number(li.dataset.paRowIndex)];
+            const opt = this.opt(row);
+            return {
+              id: Number(opt.dataset.paVariant),
+              quantity: 1,
+              properties: recProperties(li, {
+                _rec_pos: Number(li.dataset.paRowIndex) + 1,
+                _rec_need: row.dataset.paNeed,
+                _rec_opt: opt.dataset.paOpt,
+                _rec_exp: exp,
+              }),
+            };
+          });
+          return done({ extras, deviceProps: { _rec_exp: exp } });
+        }
+      };
+      sheet.addEventListener('click', onClick);
+      sheet.addEventListener('cancel', onCancel);
+      sheet.showModal();
+      lockScroll(true);
+      sheet.querySelector('[data-pa-sheet-go]')?.focus();
+      recScan(sheet);
+    });
   }
 }
 

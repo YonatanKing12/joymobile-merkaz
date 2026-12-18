@@ -1,7 +1,9 @@
-/* "להשלים את הערכה" inside the cart — snippets/cart-upsell + sections/cart-upsell.
+/* "השלימו את הערכה" inside the cart — snippets/cart-upsell + sections/cart-upsell.
  *
- * Reviewed devices arrive with available product-reference cards already rendered by Liquid.
- * Legacy shells carry one or two search queries derived from the cart's anchor line. The tiles are the
+ * One row per need the cart still lacks, three at most, one item each. Reviewed devices arrive with those
+ * rows already rendered by Liquid (snippets/cart-upsell picks the needs no line covers). Legacy shells carry
+ * up to three search queries (one per uncovered need, data-cu-words names each need) and take the first
+ * item of each. The tiles are the
  * results section rendered against /search, so the matching happens in Shopify's index over the
  * whole catalogue rather than in Liquid over a collection the page cannot filter.
  *
@@ -67,9 +69,10 @@ class CartUpsell extends HTMLElement {
   connectedCallback() {
     this.list = this.querySelector('[data-cu-list]');
     if (!this.list) return;
-    this.queries = (this.dataset.cuQueries || '').split('|||').map((q) => q.trim()).filter(Boolean);
+    this.queries = (this.dataset.cuQueries || '').split('|||').map((q) => q.trim());
+    this.words = (this.dataset.cuWords || '').split('|||').map((w) => w.trim());
     this.skip = new Set((this.dataset.cuSkip || '').split(',').map((h) => h.trim()).filter(Boolean));
-    this.limit = Number(this.dataset.cuLimit) || 4;
+    this.limit = Number(this.dataset.cuLimit) || 3;
     this.controller = new AbortController();
     this.addEventListener('click', this);
 
@@ -109,17 +112,17 @@ class CartUpsell extends HTMLElement {
         picked.push({ handle, variant: li.dataset.cuVariant, html: li.outerHTML });
       }
     }
-    /* Queries in order, each topping the row up: the first is what nearly everyone adds, and the
-       second only matters when the first does not fill it. A query that would add nothing is still
-       asked for once and kept, which is what makes the next render free. */
+    /* One item per query (one query per need), in order. A query that would add nothing is still asked
+       for once and kept, which is what makes the next render free. */
     try {
-      for (const query of direct ? [] : this.queries) {
+      for (const [i, query] of (direct ? [] : this.queries).entries()) {
         if (picked.length >= this.limit) break;
+        if (!query) continue;
         for (const item of await search(query, signal)) {
-          if (picked.length >= this.limit) break;
           if (this.skip.has(item.handle) || seen.has(item.handle)) continue;
           seen.add(item.handle);
-          picked.push(item);
+          picked.push({ ...item, word: this.words[i] || '' });
+          break;
         }
       }
     } catch {
@@ -127,6 +130,10 @@ class CartUpsell extends HTMLElement {
     }
     if (!this.isConnected || !picked.length) return;
     this.list.innerHTML = picked.map((item) => item.html).join('');
+    picked.forEach((item, i) => {
+      const label = item.word && this.list.children[i]?.querySelector('[data-cu-need-label]');
+      if (label && !label.textContent.trim()) label.textContent = item.word;
+    });
     this.hidden = false;
     recScan(this);
   }
@@ -144,7 +151,7 @@ class CartUpsell extends HTMLElement {
       /* open: false — the drawer this sits in is already open, and on the cart page there is nothing
          to open. The re-render that follows rebuilds this element with the new line skipped. */
       /* properties: where the add came from (assets/rec-tracking.js), hidden from the shopper. */
-      await addItems([{ id, quantity: 1, properties: recProperties(button) }], { open: false });
+      await addItems([{ id, quantity: 1, properties: recProperties(button, { _rec_need: card.dataset.cuNeed }) }], { open: false });
       card.classList.add('is-added');
       announce(this.dataset.cuStrAdded || '');
     } catch (error) {

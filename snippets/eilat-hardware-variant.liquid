@@ -1,0 +1,7 @@
+{% doc %}
+  Publishes the selected variant's URL for an authoritative preflight read.
+  @param {variant} variant - The variant offered by this control.
+{% enddoc %}
+{%- if settings.crm_store == 'eilat' and settings.eilat_hardware_limit_enabled and variant != blank -%}
+  <span hidden data-eilat-hardware-variant="{{ variant.id }}" data-eilat-hardware-url="{{ variant.url | escape }}"></span>
+{%- endif -%}

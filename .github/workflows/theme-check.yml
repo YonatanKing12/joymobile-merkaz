@@ -32,7 +32,9 @@ jobs:
       - name: Delivery address check (Israel Post's lists, the failures Shipper returned)
         run: node --test .github/address-check/match.test.mjs
       - name: Import channel and warranty giver per variant (snippets/import-channel)
-        run: npm install --no-save --no-package-lock liquidjs@10 && node --test .github/scripts/import-channel.test.cjs
+        run: npm install --no-save --no-package-lock liquidjs@10 jsdom@24 && node --test .github/scripts/import-channel.test.cjs
+      - name: Accessory kit, cart missing needs, row under device pages, buy now test (snippets/addon-kit*, cart-upsell, assets/product-addons.js)
+        run: node --test .github/scripts/upsell-kit.test.cjs .github/scripts/upsell-kit-js.test.cjs
       - name: JSON validity (templates, config, locales)
         run: |
           for f in templates/*.json config/*.json locales/*.json sections/*.json; do

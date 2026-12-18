@@ -1,29 +1,47 @@
 {% doc %}
-  "להשלים את הערכה" inside the cart — accessories that fit what is already in it.
+  "השלימו את הערכה" inside the cart: what the device in the cart still needs.
 
-  The shell only, and it starts hidden: the tiles come from sections/cart-upsell rendered against
-  /search and fetched by assets/cart-upsell.js, and a block that may legitimately come back empty
-  should not hold space in a drawer while it waits. No skeleton for the same reason.
+  After a device is in the cart, the block says so ("<model> נוסף לעגלה ✓") and offers only the needs no
+  line covers yet, one item per need, three at most, each with a one tap "+X ₪" button. A case in the cart
+  means no case is offered (nor a second one after the first is added: the re-render sees it).
 
-  The anchor is the first line whose product has accessory groups under the theme's accessory
-  rules (snippets/addon-groups, theme setting addon_rules): the same rules as the product page, so
-  a product type the merchant adds there (מחשבים, say) gets the block in the cart too. Devices have
-  rules and accessories do not, which is the point: someone buying a phone still needs a case,
-  someone buying a case does not need another one. A cart with no such line gets no block at all.
+  The anchor is the first line whose product has accessory groups (snippets/addon-groups: the reviewed list
+  custom.joy_addon_groups, else the theme's accessory rules), the same groups as the product page. A
+  device has groups and an accessory has none, which is the point: someone buying a phone still needs a
+  case, someone buying a case does not need another. A cart with no such line gets no block at all.
 
-  Every query names the model or the maker. One that would be the group word alone ("כבל", "כיסוי")
-  is not sent: it would fill the row with whatever ranks first in the whole catalogue. The house
-  vendor ("joy mobile", the store itself on 236 products) is no maker, so it counts as none.
+  Reviewed devices (custom.joy_addon_products): the needs come from snippets/addon-kit-groups (the kit rows
+  first, then the other groups such as the lens protector; never earbuds) and their items are rendered here,
+  in Liquid. A need is covered when a cart line carries the group's tag, or when an accessory line's title
+  names the same need (snippets/addon-need: "כיסוי…" covers the case).
+  Other devices: up to three search groups (the same order as the product page tabs, needs a line already
+  covers left out), and assets/cart-upsell.js takes one item from each.
 
-  @param {string} [context] - 'drawer' (default) or 'page'; picks the layout.
+  National store: "באותה חבילה, בלי תוספת משלוח" is printed only when the theme can see it is true: the
+  delivery estimate is on and the dashboard has marked the shipping profiles (snippets/shipping-estimate),
+  the cart already holds an item of the regular profile, and every item offered is regular too. Shopify then
+  charges the regular rate once per order whatever is added.
+
+  The block starts hidden; assets/cart-upsell.js shows it once it holds a row. The stylesheet and the script
+  are loaded by the calling section: this markup reaches the page through section rendering after a cart
+  change, and a <script> inserted that way never runs.
+
+  @param {string} [context] - 'drawer' (default) or 'page'; picks the layout and the _rec_slot.
 
   @example
   {% render 'cart-upsell', context: 'drawer' %}
 {% enddoc %}
 {%- liquid
   assign cu_context = context | default: 'drawer'
+  assign cu_slot = 'drawer'
+  if cu_context == 'page'
+    assign cu_slot = 'cart'
+  endif
   assign cu_anchor = nil
   assign cu_skip = ''
+  assign cu_tags = ''
+  assign cu_needs = ','
+  assign cu_has_regular = false
 
   for cu_line in cart.items
     # A deposit line (snippets/cart-line) stands for the device it reserves.
@@ -33,6 +51,18 @@
       assign cu_product = all_products[cu_handle] | default: cu_line.product
     endif
     assign cu_skip = cu_skip | append: cu_product.handle | append: ','
+    if cu_line.requires_shipping and cu_line.variant.metafields.shipping.profile == blank
+      assign cu_has_regular = true
+    endif
+    assign cu_line_type = cu_product.type | slice: 0, 2
+    if cu_line_type == 'א.'
+      assign cu_line_tags = cu_product.tags | join: ','
+      assign cu_tags = cu_tags | append: ',' | append: cu_line_tags | append: ','
+      capture cu_line_need
+        render 'addon-need', text: cu_product.title
+      endcapture
+      assign cu_needs = cu_needs | append: cu_line_need | append: ','
+    endif
     if cu_anchor == nil
       capture cu_probe
         render 'addon-groups', product: cu_product
@@ -47,78 +77,215 @@
 -%}
 
 {%- if cu_anchor != nil -%}
-  {%- comment -%}
-    Two queries, not every group: the cart is not the place to browse a catalogue. They are the
-    first two groups of snippets/addon-groups (the same rules as the product page) that name a model
-    or a brand; a group that would ask for its word alone ("כבל", "מטען") is skipped, because it
-    would fill the row with whatever ranks first in the whole catalogue.
-  {%- endcomment -%}
-  {%- liquid
-    assign cu_queries = ''
-    assign cu_taken = 0
-    assign cu_list = cu_groups | strip | remove_first: '###' | split: '###'
-    for cu_group in cu_list
-      if cu_taken >= 2
-        break
-      endif
-      assign cu_parts = cu_group | split: '|'
-      assign cu_prefix = cu_parts[0] | append: '|' | append: cu_parts[1] | append: '|'
-      assign cu_query = cu_group | remove_first: cu_prefix | strip
-      assign cu_word = cu_parts[1] | strip
-      # Negative terms ("סוללה ניידת -Magnetic …", snippets/addon-groups) name no model or brand either.
-      assign cu_core = cu_query | split: ' -' | first | strip
-      if cu_query == blank or cu_query == cu_word or cu_core == cu_word
-        continue
-      endif
-      if cu_queries != blank
-        assign cu_queries = cu_queries | append: '|||'
-      endif
-      assign cu_queries = cu_queries | append: cu_query
-      assign cu_taken = cu_taken | plus: 1
-    endfor
-  -%}
-  {%- comment -%}
-    The stylesheet and the script are loaded by the calling section, not here: this markup reaches
-    the page through section rendering after a cart change, and a <script> inserted that way never
-    executes — a cart that started empty would print the block and leave it hidden forever.
-  {%- endcomment -%}
   {%- liquid
     assign cu_direct = false
     if cu_anchor.metafields.custom.joy_addon_products.type == 'list.product_reference'
       assign cu_direct = true
     endif
+    assign cu_anchor_title = cu_anchor.title | downcase
+    assign cu_anchor_vendor = cu_anchor.vendor | downcase | strip
+    assign cu_apple = false
+    if cu_anchor_vendor == 'apple' or cu_anchor_title contains 'iphone' or cu_anchor_title contains 'ipad'
+      assign cu_apple = true
+    endif
+    assign cu_all_regular = true
+    assign cu_rows = 0
+    assign cu_queries = ''
+    assign cu_words = ''
   -%}
-  {%- capture cu_direct_cards -%}
+
+  {%- capture cu_cards -%}
     {%- if cu_direct -%}
-      {%- assign cu_direct_queries = cu_queries | split: '|||' -%}
-      {%- for cu_direct_query in cu_direct_queries -%}
-        {%- assign cu_direct_tag = cu_direct_query | remove_first: 'tag:' -%}
-        {%- capture cu_direct_result -%}
-          {%- render 'verified-addon-cards', candidates: cu_anchor.metafields.custom.joy_addon_products.value, tag: cu_direct_tag, parent_id: cu_anchor.id, context: 'cart', limit: 8, skip: cu_skip -%}
-        {%- endcapture -%}
-        {%- assign cu_direct_prefix = cu_direct_result | split: '|||' | first | append: '|||' -%}
-        {{- cu_direct_result | remove_first: cu_direct_prefix -}}
+      {%- capture cu_kit_groups -%}{%- render 'addon-kit-groups', product: cu_anchor -%}{%- endcapture -%}
+      {%- assign cu_kit_lines = cu_kit_groups | strip | remove_first: '###' | split: '###' -%}
+      {%- assign cu_candidates = cu_anchor.metafields.custom.joy_addon_products.value -%}
+      {%- for cu_kit_line in cu_kit_lines -%}
+        {%- liquid
+          if cu_rows >= 3
+            break
+          endif
+          assign cu_parts = cu_kit_line | split: '|'
+          assign cu_kind = cu_parts[0]
+          if cu_kind == 'eco'
+            continue
+          endif
+          assign cu_need = cu_parts[1]
+          assign cu_word = cu_parts[3]
+          assign cu_tag = cu_parts[4]
+          assign cu_reason = cu_parts[5] | strip
+          assign cu_tag_key = ',' | append: cu_tag | append: ','
+          assign cu_need_key = ',' | append: cu_need | append: ','
+          if cu_tags contains cu_tag_key
+            continue
+          endif
+          if cu_need != 'other' and cu_needs contains cu_need_key
+            continue
+          endif
+          assign cu_pick = nil
+        -%}
+        {%- for cu_batch in (0..2) -%}
+          {%- if cu_pick != nil -%}{%- break -%}{%- endif -%}
+          {%- assign cu_offset = cu_batch | times: 50 -%}
+          {%- for cu_item in cu_candidates offset: cu_offset limit: 50 -%}
+            {%- liquid
+              assign cu_type = cu_item.type | slice: 0, 2
+              assign cu_key = ',' | append: cu_item.handle | append: ','
+              assign cu_skip_key = ',' | append: cu_skip
+              if cu_item.id == cu_anchor.id or cu_skip_key contains cu_key
+                continue
+              endif
+              unless cu_item.available and cu_item.published_at != blank and cu_type == 'א.' and cu_item.featured_media != blank
+                continue
+              endunless
+              unless cu_item.tags contains cu_tag
+                continue
+              endunless
+              if cu_apple
+                assign cu_item_vendor = cu_item.vendor | downcase
+                assign cu_item_title = cu_item.title | downcase
+                if cu_item_vendor contains 'samsung' or cu_item_title contains 'samsung'
+                  continue
+                endif
+              endif
+              assign cu_pick = cu_item
+              break
+            -%}
+          {%- endfor -%}
+        {%- endfor -%}
+        {%- if cu_pick != nil -%}
+          {%- liquid
+            assign cu_rows = cu_rows | plus: 1
+            assign cu_needs = cu_needs | append: cu_need | append: ','
+            assign cu_label = cu_word
+            if cu_reason != blank
+              assign cu_label = cu_reason
+            endif
+            assign cu_pick_variant = cu_pick.selected_or_first_available_variant
+            if cu_pick_variant.metafields.shipping.profile != blank
+              assign cu_all_regular = false
+            endif
+          -%}
+          {%- render 'cart-upsell-card', accessory: cu_pick, need: cu_label, need_key: cu_need -%}
+        {%- endif -%}
       {%- endfor -%}
+    {%- else -%}
+      {%- comment -%}
+        Search groups: best earning first (snippets/product-addons orders its tabs the same way), a need the cart
+        already covers left out, three at most. A group that would ask for its word alone ("כבל", "מטען") is
+        skipped: it would fill the row with whatever ranks first in the whole catalogue.
+      {%- endcomment -%}
+      {%- liquid
+        assign cu_ranked = ''
+        assign cu_list = cu_groups | strip | remove_first: '###' | split: '###'
+        for cu_group in cu_list
+          capture cu_need
+            render 'addon-need', text: cu_group
+          endcapture
+          case cu_need
+            when 'screen'
+              assign cu_rank = 2
+            when 'case'
+              assign cu_rank = 3
+            when 'band'
+              assign cu_rank = 3
+            when 'charger'
+              assign cu_rank = 4
+              if cu_anchor_title contains 'iphone'
+                assign cu_rank = 1
+              endif
+            when 'lens'
+              assign cu_rank = 5
+            when 'cable'
+              assign cu_rank = 6
+            when 'power'
+              assign cu_rank = 7
+            when 'audio'
+              continue
+            else
+              assign cu_rank = 8
+          endcase
+          assign cu_need_key = ',' | append: cu_need | append: ','
+          if cu_need != 'other' and cu_needs contains cu_need_key
+            continue
+          endif
+          assign cu_order = forloop.index | plus: 100
+          assign cu_ranked = cu_ranked | append: cu_rank | append: '-' | append: cu_order | append: '~' | append: cu_need | append: '|' | append: cu_group | append: '@@@'
+        endfor
+        assign cu_sorted = cu_ranked | split: '@@@' | sort
+        assign cu_taken = 0
+        for cu_line in cu_sorted
+          if cu_taken >= 3
+            break
+          endif
+          assign cu_line_prefix = cu_line | split: '~' | first | append: '~'
+          assign cu_entry = cu_line | remove_first: cu_line_prefix
+          assign cu_parts = cu_entry | split: '|'
+          assign cu_entry_prefix = cu_parts[0] | append: '|' | append: cu_parts[1] | append: '|' | append: cu_parts[2] | append: '|'
+          assign cu_query = cu_entry | remove_first: cu_entry_prefix | strip
+          assign cu_word = cu_parts[2] | strip
+          # Negative terms ("סוללה ניידת -Magnetic …", snippets/addon-groups) name no model or brand either.
+          assign cu_core = cu_query | split: ' -' | first | strip
+          if cu_query == blank or cu_query == cu_word or cu_core == cu_word
+            continue
+          endif
+          if cu_queries != blank
+            assign cu_queries = cu_queries | append: '|||'
+            assign cu_words = cu_words | append: '|||'
+          endif
+          assign cu_queries = cu_queries | append: cu_query
+          assign cu_words = cu_words | append: cu_word
+          assign cu_taken = cu_taken | plus: 1
+        endfor
+      -%}
     {%- endif -%}
   {%- endcapture -%}
-  {%- if cu_queries != blank -%}
+
+  {%- if cu_rows > 0 or cu_queries != blank -%}
+    {%- capture cu_model -%}{%- render 'accessory-model', product: cu_anchor -%}{%- endcapture -%}
+    {%- liquid
+      assign cu_model = cu_model | strip
+      assign cu_is_device = false
+      assign cu_anchor_type = cu_anchor.type | strip
+      if cu_anchor_type == 'מכשירים'
+        assign cu_is_device = true
+      endif
+      if cu_model == blank
+        assign cu_heading = 'cart.upsell.heading' | t
+        assign cu_sub = 'cart.upsell.sub' | t
+      else
+        assign cu_heading = 'cart.upsell.kit_heading' | t: model: cu_model
+        assign cu_sub = 'cart.upsell.kit_sub' | t: model: cu_model
+      endif
+      assign cu_ship = false
+      if cu_direct and settings.cart_shipping_estimate and shop.metafields.shipping.marks != blank and cu_has_regular and cu_all_regular
+        assign cu_ship = true
+      endif
+    -%}
     <cart-upsell
       class="cu cu--{{ cu_context }}"
       data-cu-managed="{{ cu_direct }}"
       data-cu-queries="{{ cu_queries | escape }}"
+      data-cu-words="{{ cu_words | escape }}"
       data-cu-skip="{{ cu_skip | escape }}"
-      data-cu-limit="4"
+      data-cu-limit="3"
       data-rec-source="cart_upsell"
+      data-rec-slot="{{ cu_slot }}"
       data-rec-anchor="{{ cu_anchor.handle }}"
       data-cu-str-error="{{ 'cart.upsell.error' | t | escape }}"
       data-cu-str-added="{{ 'cart.upsell.added' | t | escape }}"
       hidden
     >
+      {%- if cu_is_device and cu_model != blank -%}
+        <p class="cu__added">{%- render 'icon', name: 'check', size: 16 -%}<span>{{ 'cart.upsell.device_added' | t: model: cu_model }}</span></p>
+      {%- endif -%}
       <div class="cu__head">
-        <h2 class="cu__heading">{{ 'cart.upsell.heading' | t }}</h2>
-        <p class="cu__sub">{{ 'cart.upsell.sub' | t }}</p>
+        <h2 class="cu__heading">{{ cu_heading | escape }}</h2>
+        <p class="cu__sub">
+          {{- cu_sub -}}
+          {%- if cu_ship %} · {{ 'cart.upsell.same_parcel' | t }}{%- endif -%}
+        </p>
       </div>
-      <ul class="cu__list" role="list" data-cu-list>{{ cu_direct_cards }}</ul>
+      <ul class="cu__list" role="list" data-cu-list data-rec-list>{{ cu_cards }}</ul>
     </cart-upsell>
   {%- endif -%}
 {%- endif -%}

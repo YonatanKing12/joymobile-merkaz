@@ -1,10 +1,11 @@
-/* "להשלים את הערכה" in the cart drawer and on the cart page (snippets/cart-upsell).
-   The block is printed hidden and revealed by @theme/cart-upsell once it holds a tile.
+/* "השלימו את הערכה" in the cart drawer and on the cart page (snippets/cart-upsell).
+   The block is printed hidden and revealed by @theme/cart-upsell once it holds a row.
 
-   Everything here has to survive a 390px drawer and a 1,170px cart page with the same markup, and
-   the titles are long and mixed Hebrew/Latin ("כיסוי Apple TechWoven Case ל-iPhone 17 Pro Max").
-   So: no absolute positioning, min-width: 0 on every flex ancestor of the text, and a wrap rule
-   that breaks a Latin run rather than letting it push past the card. */
+   One row per need the cart still lacks (three at most): photo, the need, the title, and a "+X ₪" button.
+   It has to survive a 390px drawer and a 1,170px cart page with the same markup, and the titles are long
+   and mixed Hebrew/Latin ("כיסוי Apple TechWoven Case ל-iPhone 17 Pro Max"). So: no absolute positioning,
+   min-width: 0 on every flex ancestor of the text, and a wrap rule that breaks a Latin run rather than
+   letting it push past the row. */
 
 .cu[hidden] {
   display: none;
@@ -18,11 +19,27 @@
   border-block-start: 1px solid var(--color-border);
 }
 
-.cu__head {
+.cu__added {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-xs);
+  align-items: center;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-card);
+  background-color: var(--color-accent-soft, #e0fff2);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.cu__added svg {
+  flex: none;
+  color: var(--color-button-accent-bg);
+}
+
+.cu__head {
+  display: grid;
+  gap: 0.125rem;
 }
 
 .cu__heading {
@@ -38,46 +55,32 @@
   font-size: var(--text-xs);
 }
 
-/* A scroll row wherever it is narrow: four tiles side by side in a 420px drawer would be 95px each,
-   which fits neither a title nor a price. Two and a bit visible say "there is more here" without a
-   control that has to be taught. */
 .cu__list {
-  display: flex;
-  gap: var(--space-xs);
+  display: grid;
+  gap: 0;
   margin: 0;
-  padding: 0 0 var(--space-2xs);
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
+  padding: 0;
   list-style: none;
-  scrollbar-width: thin;
 }
 
 .cu-card {
   display: flex;
-  flex: 0 0 11rem;
-  flex-direction: column;
-  gap: var(--space-2xs);
+  align-items: center;
+  gap: var(--space-xs);
   min-width: 0;
-  max-width: 100%;
-  padding: var(--space-xs);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background-color: var(--color-background);
-  scroll-snap-align: start;
-  transition: border-color var(--duration-fast) var(--ease-out);
+  padding-block: var(--space-xs);
+  border-block-start: 1px solid var(--color-border);
 }
 
-@media (hover: hover) {
-  .cu-card:hover {
-    border-color: var(--color-brand);
-  }
+.cu-card:first-child {
+  border-block-start: 0;
 }
 
 .cu-card__link {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-xs);
   min-width: 0;
   color: var(--color-text);
   text-decoration: none;
@@ -85,16 +88,16 @@
 
 .cu-card__media {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  height: 3.75rem;
+  width: 3rem;
+  height: 3rem;
   overflow: hidden;
+  border-radius: 8px;
   background-color: var(--color-surface);
 }
 
-/* The photo fills the box and contain-fits inside it. The box is a flex container and not a grid: a
-   height in % has nothing to resolve against in an auto grid row, so a 240px photo in a 158px-wide tile
-   grew to 158px and spilled over the title. */
 .cu-card__img {
   width: 100%;
   height: 100%;
@@ -105,8 +108,24 @@
 /* The JOY symbol stands in for a missing photo, so it is sized as a mark and not as a product. */
 .cu-card__img--fallback {
   width: auto;
-  height: 2.25rem;
+  height: 1.75rem;
   opacity: 0.45;
+}
+
+.cu-card__text {
+  display: grid;
+  gap: 0.0625rem;
+  min-width: 0;
+}
+
+.cu-card__need {
+  color: var(--color-brand-text, var(--color-button-accent-bg));
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.cu-card__need:empty {
+  display: none;
 }
 
 .cu-card__title {
@@ -115,8 +134,6 @@
   overflow: hidden;
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
-  /* "TechWoven" and "iPhone" are longer than the tile: without this the line sets at its own width
-     and the clamp hides the overflow instead of wrapping it. */
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -128,51 +145,21 @@
   }
 }
 
-/* Pushed to the bottom so tiles of different title lengths still line their buttons up. */
-.cu-card__foot {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  min-width: 0;
-  margin-block-start: auto;
-}
-
-.cu-card__prices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2xs);
-  margin: 0;
-  min-width: 0;
-}
-
-.cu-card__price {
-  color: var(--color-ink);
-  font-size: var(--text-md);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.cu-card__was {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
 .cu-card__add {
   display: grid;
-  width: 100%;
-  min-height: 2.25rem;
-  padding: 0 var(--space-xs);
+  flex: none;
+  min-width: 5.25rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm);
   border: 0;
-  border-radius: var(--radius-button);
-  /* The theme's accent pair, the same one the checkout button uses: a contrast ratio the theme
-     already answers for, rather than a new colour guessed against this card. */
+  border-radius: 999px;
+  /* The theme's accent pair, the same one the checkout button uses. */
   background-color: var(--color-button-accent-bg);
   color: var(--color-button-accent-text);
   font: inherit;
-  font-size: var(--text-xs);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out), scale var(--duration-fast) var(--ease-out);
 }
@@ -186,6 +173,11 @@
 
 .cu-card__add:active {
   scale: 0.97;
+}
+
+.cu-card__add:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-ink));
+  outline-offset: 2px;
 }
 
 .cu-card__add[aria-busy="true"] {
@@ -215,12 +207,12 @@
 }
 
 .cu-card.is-added .cu-card__add {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  border: 1.5px solid var(--color-button-accent-bg);
+  background-color: var(--color-background);
+  color: var(--color-ink);
   opacity: 1;
 }
 
-/* The cart page has a full column, so the row becomes a grid and stops scrolling. */
 @media (min-width: 768px) {
   .cu--page {
     gap: var(--space-sm);
@@ -231,28 +223,12 @@
     font-size: var(--text-lg);
   }
 
-  .cu--page .cu__list {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-sm);
-    overflow: visible;
-  }
-
-  .cu--page .cu-card {
-    flex: initial;
-    padding: var(--space-sm);
-  }
-
   .cu--page .cu-card__media {
-    height: 5rem;
+    width: 3.5rem;
+    height: 3.5rem;
   }
 
   .cu--page .cu-card__title {
     font-size: var(--text-sm);
-  }
-
-  .cu--page .cu-card__add {
-    font-size: var(--text-sm);
-    min-height: 2.5rem;
   }
 }

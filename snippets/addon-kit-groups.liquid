@@ -1,0 +1,125 @@
+{% doc %}
+  The reviewed accessory groups of a device (custom.joy_addon_groups, version 1), sorted for the kit:
+  echoes "###<kind>|<need>|<label>|<word>|<tag>|<reason>" per group, best first. Nothing for a product
+  without reviewed groups (the caller keeps the search based tabs then).
+
+  kind:
+  - kit: the group has "kit": true. Kit groups keep their order in the list (the dashboard writes them in the
+    order of the rows of "הערכה ל־…"), and the product page shows the first three that have an item;
+  - auto: no group of this device has "kit": true yet (lists written before the kit). The caller takes
+    the first three auto groups that have an available item, so an old list still shows three rows,
+    ordered by what earns the most: screen protector, case, charger (the charger first on an iPhone,
+    whose box has none), then lens protector, cable, power bank. Earbuds (AirPods: 4.7% margin) are never
+    a kit row;
+  - more: not a kit row, but the cart may offer it once the kit rows are in the cart (lens, cable…);
+  - eco: "ecosystem" set (true, or a label such as "Apple"), or earbuds. The row under the product ("עוד ל־…"), never the kit or the cart.
+
+  need: what the group is for, from its tag, word and label (the tag first: "joy-fit-v1-iphone-17-case"):
+  charger, screen, lens, case, band, cable, power, audio or other. The cart uses it to see which needs a
+  line already covers.
+
+  reason: the group's own "reason" (an honest line above the item, written in the dashboard), or for a
+  charger on an iPhone the built-in "בקופסה של האייפון אין מטען".
+
+  "|" and "###" cannot appear in a reviewed group's fields (the dashboard validates them), so the
+  separators are safe.
+
+  @param {product} product - The device.
+
+  @example
+  {%- capture kit_groups -%}{%- render 'addon-kit-groups', product: product -%}{%- endcapture -%}
+{% enddoc %}
+{%- assign kg_value = product.metafields.custom.joy_addon_groups.value -%}
+{%- if kg_value.version == 1 -%}
+{%- liquid
+  assign kg_explicit = false
+  for kg_group in kg_value.groups
+    if kg_group.kit == true
+      assign kg_explicit = true
+      break
+    endif
+  endfor
+
+  assign kg_title = product.title | downcase
+  assign kg_iphone = false
+  if kg_title contains 'iphone'
+    assign kg_iphone = true
+  endif
+
+  assign kg_rows = ''
+  for kg_group in kg_value.groups
+    assign kg_prefix = kg_group.tag | slice: 0, 11
+    if kg_prefix != 'joy-fit-v1-' or kg_group.label == blank or kg_group.word == blank
+      continue
+    endif
+    assign kg_text = kg_group.tag | append: ' ' | append: kg_group.word | append: ' ' | append: kg_group.label | downcase
+
+    capture kg_need
+      render 'addon-need', text: kg_text
+    endcapture
+    assign kg_need = kg_need | strip
+
+    # Profit order (branch sales, 44 days: protector 59 ₪ a unit, case 47, charger 45, cable 41, lens 23).
+    case kg_need
+      when 'screen'
+        assign kg_rank = 2
+      when 'case'
+        assign kg_rank = 3
+      when 'band'
+        assign kg_rank = 3
+      when 'charger'
+        assign kg_rank = 4
+        if kg_iphone
+          assign kg_rank = 1
+        endif
+      when 'lens'
+        assign kg_rank = 5
+      when 'cable'
+        assign kg_rank = 6
+      when 'power'
+        assign kg_rank = 7
+      when 'audio'
+        assign kg_rank = 9
+      else
+        assign kg_rank = 8
+    endcase
+
+    assign kg_eco = false
+    if kg_group.ecosystem == true
+      assign kg_eco = true
+    elsif kg_group.ecosystem != blank and kg_group.ecosystem != false
+      assign kg_eco = true
+    endif
+    if kg_eco or kg_need == 'audio'
+      assign kg_kind = 'eco'
+      assign kg_sort = 90 | plus: kg_rank
+    elsif kg_explicit and kg_group.kit == true
+      assign kg_kind = 'kit'
+      assign kg_sort = 1
+    elsif kg_explicit
+      assign kg_kind = 'more'
+      assign kg_sort = 20 | plus: kg_rank
+    else
+      assign kg_kind = 'auto'
+      assign kg_sort = 10 | plus: kg_rank
+    endif
+
+    assign kg_reason = kg_group.reason | strip | strip_newlines | remove: '|' | remove: '#'
+    if kg_reason == blank and kg_need == 'charger' and kg_iphone and kg_kind != 'eco'
+      assign kg_reason = 'products.addons.kit.reason_iphone_charger' | t
+    endif
+
+    # A two digit sort key and the group's place in the list keep the original order inside a rank.
+    assign kg_order = forloop.index | plus: 100
+    assign kg_key = kg_sort | plus: 100 | append: '-' | append: kg_order
+    assign kg_line = kg_key | append: '~' | append: kg_kind | append: '|' | append: kg_need | append: '|' | append: kg_group.label | append: '|' | append: kg_group.word | append: '|' | append: kg_group.tag | append: '|' | append: kg_reason
+    assign kg_rows = kg_rows | append: kg_line | append: '@@@'
+  endfor
+
+  assign kg_sorted = kg_rows | split: '@@@' | sort
+  for kg_line in kg_sorted
+    assign kg_out = kg_line | split: '~' | last
+    echo '###' | append: kg_out
+  endfor
+-%}
+{%- endif -%}

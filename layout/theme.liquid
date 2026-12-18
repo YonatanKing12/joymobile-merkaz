@@ -131,6 +131,10 @@
         },
         cartType: {{ settings.cart_type | json }},
         searchUnavailable: {% if settings.sold_out_visible %}"last"{% else %}"hide"{% endif %},
+        recEvents: {
+          endpoint: {{ settings.rec_events_endpoint | strip | json }},
+          store: {% if shop.permanent_domain == 'x511g0-rj.myshopify.com' %}"eilat"{% else %}"national"{% endif %}
+        },
         cartConsent: {{ vat_consent | json }},
         strings: {
           error: {{ 'errors.generic' | t | json }},

@@ -40,14 +40,24 @@ class ProductForm extends HTMLElement {
     for (const [key, value] of data) if (key.startsWith('properties[') && value) item.properties[key.slice(11, -1)] = value;
     // A card in a recommendation row (sections/related-products) says so in hidden properties; {} anywhere else.
     Object.assign(item.properties, recProperties(this));
+    const addons = this.addons;
+    let extras = addons?.selectedItems?.() || [];
+    // "קנייה עכשיו" with nothing ticked in the kit: the buy now test (assets/product-addons.js, beforeCheckout)
+    // may show "רגע לפני התשלום" first. It resolves to the accessories chosen there and the test arm for the
+    // device's line (_rec_exp), or null when the shopper closed the sheet: then nothing is added and the page stays.
+    if (checkout && !extras.length && addons?.beforeCheckout) {
+      const before = await addons.beforeCheckout();
+      if (!before) return;
+      Object.assign(item.properties, before.deviceProps);
+      extras = before.extras;
+    }
     const deposit = this.querySelector('deposit-choice'), line = deposit?.chosen ? deposit.line(item) : item;
-    const addons = this.addons, extras = addons?.selectedItems?.() || [];
     const box = this.querySelector('[data-form-error]');
     showError(box, '');
     busy(btn, true);
     try {
       await addItems([line, ...extras], { open: !checkout, opener: btn });
-      if (extras.length) addons.clear();
+      if (extras.length) addons.clear?.();
       if (checkout) return location.assign(`${routes.root}checkout`);
     } catch (err) {
       showError(box, err.message);

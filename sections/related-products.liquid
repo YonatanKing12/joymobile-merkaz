@@ -15,6 +15,14 @@
   Source "recommendations": the Search & Discovery related products, then the fallback collection.
   Everything renders with the page (the theme never calls Shopify's recommendations API).
   Nothing is printed with fewer than 2 products (a notice in the theme editor).
+
+  Device pages ("עוד ל־<model>", setting "אביזרים במקום מכשירים בדף מכשיר"): a device with a reviewed accessory
+  list (custom.joy_addon_groups + joy_addon_products) shows accessories that fit it instead of other phones:
+  first its "ecosystem" groups (MagSafe, power banks, earbuds), then the groups the kit does not show (lens
+  protector, cable), then the kit groups' next items (the kit above already shows each group's first). Only
+  available, published accessories with a photo and the group's exact tag; on an Apple device no Samsung
+  branded item. With fewer than 2 such accessories the row is the usual one. The other phones never
+  converted from here (0 orders from this row, 5.11 to 17.12.2026).
 {%- endcomment -%}
 {%- render 'section-style', section: section -%}
 {%- liquid
@@ -45,8 +53,103 @@
   endif
 -%}
 
+{%- liquid
+  assign rp_acc_count = 0
+  assign rp_acc_mode = false
+  assign rp_acc_slides = ''
+  if product != blank and section.settings.device_accessories and product.type == 'מכשירים' and product.metafields.custom.joy_addon_products.type == 'list.product_reference'
+    assign rp_acc_mode = true
+  endif
+-%}
+{%- if rp_acc_mode -%}
+  {%- capture rp_acc_groups -%}{%- render 'addon-kit-groups', product: product -%}{%- endcapture -%}
+  {%- liquid
+    assign rp_acc_lines = rp_acc_groups | strip | remove_first: '###' | split: '###'
+    assign rp_acc_candidates = product.metafields.custom.joy_addon_products.value
+    assign rp_acc_seen = ','
+    assign rp_title_key = product.title | downcase
+    assign rp_vendor_key = product.vendor | downcase | strip
+    assign rp_apple = false
+    if rp_vendor_key == 'apple' or rp_title_key contains 'iphone' or rp_title_key contains 'ipad'
+      assign rp_apple = true
+    endif
+  -%}
+  {%- capture rp_acc_slides -%}
+    {%- for rp_pass in (1..3) -%}
+      {%- for rp_acc_line in rp_acc_lines -%}
+        {%- liquid
+          if rp_acc_count >= rp_limit
+            break
+          endif
+          assign rp_acc_parts = rp_acc_line | split: '|'
+          assign rp_acc_kind = rp_acc_parts[0]
+          assign rp_acc_tag = rp_acc_parts[4]
+          case rp_pass
+            when 1
+              if rp_acc_kind != 'eco'
+                continue
+              endif
+            when 2
+              if rp_acc_kind != 'more'
+                continue
+              endif
+            else
+              unless rp_acc_kind == 'kit' or rp_acc_kind == 'auto'
+                continue
+              endunless
+          endcase
+          assign rp_acc_first = true
+        -%}
+        {%- for rp_batch in (0..2) -%}
+          {%- assign rp_offset = rp_batch | times: 50 -%}
+          {%- for rp_item in rp_acc_candidates offset: rp_offset limit: 50 -%}
+            {%- liquid
+              if rp_acc_count >= rp_limit
+                break
+              endif
+              assign rp_item_type = rp_item.type | slice: 0, 2
+              unless rp_item.available and rp_item.published_at != blank and rp_item_type == 'א.' and rp_item.featured_media != blank
+                continue
+              endunless
+              unless rp_item.tags contains rp_acc_tag
+                continue
+              endunless
+              if rp_apple
+                assign rp_item_vendor = rp_item.vendor | downcase
+                assign rp_item_title = rp_item.title | downcase
+                if rp_item_vendor contains 'samsung' or rp_item_title contains 'samsung'
+                  continue
+                endif
+              endif
+              # The kit above shows each kit group's first item.
+              if rp_pass == 3 and rp_acc_first
+                assign rp_acc_first = false
+                continue
+              endif
+              assign rp_acc_key = ',' | append: rp_item.handle | append: ','
+              if rp_acc_seen contains rp_acc_key
+                continue
+              endif
+              assign rp_acc_seen = rp_acc_seen | append: rp_item.handle | append: ','
+              assign rp_acc_count = rp_acc_count | plus: 1
+            -%}
+            <div class="carousel__slide related-products__slide" role="listitem">
+              {%- render 'card-product', product: rp_item, lazy: true, heading: 'h3', section_id: section.id -%}
+            </div>
+          {%- endfor -%}
+        {%- endfor -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if rp_acc_count < rp_min -%}
+    {%- assign rp_acc_mode = false -%}
+  {%- endif -%}
+{%- endif -%}
+
 {%- capture rp_slides -%}
-  {%- if product != blank -%}
+  {%- if rp_acc_mode -%}
+    {{- rp_acc_slides -}}
+  {%- elsif product != blank -%}
     {%- assign rp_manual = product.metafields['shopify--discovery--product_recommendation'].related_products.value -%}
     {%- for rp_product in rp_manual -%}
       {%- liquid
@@ -72,7 +175,7 @@
     {%- endfor -%}
   {%- endif -%}
 
-  {%- if product != blank and section.settings.source == 'collection' -%}
+  {%- if rp_acc_mode == false and product != blank and section.settings.source == 'collection' -%}
     {%- liquid
       assign rp_catalogue = collections.all.products_count | default: 0
       assign rp_catch_all = rp_catalogue | times: 9 | divided_by: 10
@@ -146,7 +249,7 @@
   {%- endif -%}
 
 
-  {%- if rp_count < rp_min and section.settings.fallback_collection != blank -%}
+  {%- if rp_acc_mode == false and rp_count < rp_min and section.settings.fallback_collection != blank -%}
     {%- for rp_product in section.settings.fallback_collection.products limit: 50 -%}
       {%- liquid
         if rp_count >= rp_limit
@@ -192,6 +295,19 @@
   if rp_heading == blank
     assign rp_heading = 'products.related.heading' | t
   endif
+  assign rp_slot = 'related'
+  if rp_acc_mode
+    assign rp_count = rp_acc_count
+    capture rp_model
+      render 'accessory-model', product: product
+    endcapture
+    assign rp_model = rp_model | strip
+    if rp_model != blank
+      assign rp_heading = 'products.related.accessories_heading' | t: model: rp_model
+    else
+      assign rp_heading = 'products.related.accessories_heading_generic' | t
+    endif
+  endif
   assign rp_heading_id = 'RelatedProducts-' | append: section.id
 -%}
 
@@ -234,6 +350,7 @@
           role="list"
           tabindex="-1"
           data-rec-source="complementary"
+          data-rec-slot="{{ rp_slot }}"
           {% if product != blank %}data-rec-anchor="{{ product.handle }}"{% endif %}
         >
           {{- rp_slides -}}
@@ -290,6 +407,13 @@
       ],
       "default": "collection",
       "info": "אם נמצאים פחות משני מוצרים, מוצגים המוצרים הקשורים שנבחרו באפליקציית Search & Discovery ואחר כך קטגוריית הגיבוי."
+    },
+    {
+      "type": "checkbox",
+      "id": "device_accessories",
+      "label": "אביזרים במקום מכשירים בדף מכשיר",
+      "info": "בדף מכשיר עם רשימת אביזרים מאומתת מהדשבורד, השורה מציגה אביזרים שמתאימים לו (\"עוד ל־iPhone 17\") במקום מכשירים אחרים.",
+      "default": true
     },
     {
       "type": "checkbox",

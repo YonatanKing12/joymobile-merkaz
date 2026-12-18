@@ -21,9 +21,11 @@
   @param {product} product - The product on the page.
   @param {variant} [variant] - The selected variant. Default: selected or first available.
   @param {string} section_id - The calling section's id; keeps the tab/panel ids unique.
-  @param {string} [layout] - 'grid' (default: pills over a grid of tiles) or 'carousel' (pills over a
-    swipeable row of large cards, with a strip of the chosen accessories). A product page URL with
-    ?addons=carousel or ?addons=grid shows the other one without saving (assets/product-addons.js).
+  @param {string} [layout] - 'kit' (default: a reviewed device shows "הערכה ל־<model>", snippets/addon-kit;
+    a device whose accessories come from search keeps the grid), 'grid' (pills over a grid of tiles) or
+    'carousel' (pills over a swipeable row of large cards, with a strip of the chosen accessories). A
+    product page URL with ?addons=carousel or ?addons=grid shows one of the tab layouts without saving
+    (assets/product-addons.js); the kit is chosen on the server.
 
   @example
   {% render 'product-addons', product: product, variant: current_variant, section_id: section.id %}
@@ -44,6 +46,78 @@
   assign pa_layout = 'grid'
   if layout == 'carousel'
     assign pa_layout = 'carousel'
+  endif
+  assign pa_kit_rows = 0
+-%}
+
+{%- comment -%}
+  The kit (snippets/addon-kit) for a reviewed device, unless the block asks for the tabs. A device whose kit
+  has no row (every item sold out, or only groups the kit does not use) falls back to the tabs below.
+{%- endcomment -%}
+{%- if pa_direct and layout != 'grid' and layout != 'carousel' -%}
+  {%- capture pa_kit_groups -%}{%- render 'addon-kit-groups', product: product -%}{%- endcapture -%}
+  {%- capture pa_kit_result -%}
+    {%- render 'addon-kit', product: product, variant: pa_variant, groups: pa_kit_groups, uid: pa_uid -%}
+  {%- endcapture -%}
+  {%- liquid
+    assign pa_kit_rows = pa_kit_result | split: '|||' | first | plus: 0
+    assign pa_kit_prefix = pa_kit_rows | append: '|||'
+    assign pa_kit_html = pa_kit_result | remove_first: pa_kit_prefix
+  -%}
+{%- endif -%}
+
+{%- comment -%}
+  The tabs, best earning first and four at most: screen protector, case, charger (first on an iPhone, whose
+  box has none), lens protector, cable, power bank, then the rest; earbuds last (AirPods earn 4.7%). Sixteen
+  tiles in four tabs was more choice than a phone screen can show.
+{%- endcomment -%}
+{%- liquid
+  assign pa_iphone = false
+  assign pa_device_title = product.title | downcase
+  if pa_device_title contains 'iphone'
+    assign pa_iphone = true
+  endif
+  assign pa_ranked = ''
+  for pa_group in pa_group_list
+    capture pa_need
+      render 'addon-need', text: pa_group
+    endcapture
+    case pa_need
+      when 'screen'
+        assign pa_rank = 2
+      when 'case'
+        assign pa_rank = 3
+      when 'band'
+        assign pa_rank = 3
+      when 'charger'
+        assign pa_rank = 4
+        if pa_iphone
+          assign pa_rank = 1
+        endif
+      when 'lens'
+        assign pa_rank = 5
+      when 'cable'
+        assign pa_rank = 6
+      when 'power'
+        assign pa_rank = 7
+      when 'audio'
+        assign pa_rank = 9
+      else
+        assign pa_rank = 8
+    endcase
+    assign pa_order = forloop.index | plus: 100
+    assign pa_ranked = pa_ranked | append: pa_rank | append: '-' | append: pa_order | append: '~' | append: pa_group | append: '@@@'
+  endfor
+  assign pa_sorted = pa_ranked | split: '@@@' | sort
+  assign pa_group_list = ''
+  for pa_line in pa_sorted limit: 4
+    assign pa_line_prefix = pa_line | split: '~' | first | append: '~'
+    assign pa_line_group = pa_line | remove_first: pa_line_prefix
+    assign pa_group_list = pa_group_list | append: '###' | append: pa_line_group
+  endfor
+  assign pa_group_list = pa_group_list | remove_first: '###' | split: '###'
+  if pa_kit_rows > 0
+    assign pa_group_list = '' | split: ','
   endif
 -%}
 
@@ -124,7 +198,83 @@
   {%- endcapture -%}
 {%- endfor -%}
 
-{%- if pa_shown > 0 -%}
+{%- if pa_kit_rows > 0 -%}
+  {{ 'section-product-addons.css' | asset_url | stylesheet_tag }}
+  <script type="module" src="{{ 'product-addons.js' | asset_url }}"></script>
+  {%- comment -%}
+    The kit. Ticked rows ride along with the device's buttons; the headline price never changes (the bar here
+    says "+X ₪"). data-pa-money is the shop's own money format, for the one sum the script has to add (see
+    the note on the tabs below). The sheet ("רגע לפני התשלום") is the national store's buy now test
+    (theme settings › אביזרים משלימים); the script decides whether this visitor sees it.
+  {%- endcomment -%}
+  <product-addons
+    class="pa pa--kit"
+    data-pa-mode="kit"
+    data-pa-managed="true"
+    data-pa-main-variant="{{ pa_variant.id }}"
+    data-pa-handle="{{ product.handle }}"
+    data-rec-source="product_addons"
+    data-rec-slot="pdp_kit"
+    data-rec-anchor="{{ product.handle }}"
+    data-pa-base="{{ pa_variant.price }}"
+    data-pa-available="{{ pa_variant.available }}"
+    data-pa-money="{{ shop.money_format | escape }}"
+    data-pa-state="ready"
+    data-pa-str-extra-one="{{ 'products.addons.kit.extra_one' | t | escape }}"
+    data-pa-str-extra-many="{{ 'products.addons.kit.extra_many' | t | escape }}"
+    data-pa-str-sub-solo="{{ 'products.addons.sub_solo' | t | escape }}"
+    data-pa-str-ticked="{{ 'products.addons.kit.ticked' | t | escape }}"
+    data-pa-str-unticked="{{ 'products.addons.kit.unticked' | t | escape }}"
+    data-pa-str-all-ticked="{{ 'products.addons.kit.all_ticked' | t | escape }}"
+    data-pa-str-swapped="{{ 'products.addons.kit.swapped' | t | escape }}"
+    data-pa-str-alt-choose="{{ 'products.addons.kit.alt_choose' | t | escape }}"
+    {%- if settings.buynow_sheet_enabled %}
+      data-pa-sheet-test="{{ settings.buynow_sheet_split | default: 50 }}"
+    {%- endif %}
+  >
+    {{- pa_kit_html -}}
+    {%- comment -%} Sold out only: nothing to ride on, so the kit has its own button (CSS shows it from [data-pa-standalone]). {%- endcomment -%}
+    <div
+      class="pa__bar pa-kit__solo"
+      data-pa-bar
+      data-pa-str-one="{{ 'products.addons.cta_one' | t | escape }}"
+      data-pa-str-many="{{ 'products.addons.cta_active' | t | escape }}"
+      data-pa-str-idle="{{ 'products.addons.cta_idle' | t | escape }}"
+      data-pa-str-busy="{{ 'products.addons.cta_busy' | t | escape }}"
+      data-pa-str-error="{{ 'products.addons.error' | t | escape }}"
+      data-pa-str-added="{{ 'products.addons.added' | t | escape }}"
+      data-pa-str-added-solo="{{ 'products.addons.added_solo' | t | escape }}"
+    >
+      <button class="button button--accent pa__submit" type="button" data-pa-submit disabled>
+        <span data-pa-submit-label>{{ 'products.addons.cta_idle' | t }}</span>
+      </button>
+    </div>
+    {%- if settings.buynow_sheet_enabled -%}
+      {%- liquid
+        assign pa_sheet_sub = 'products.addons.sheet.sub' | t
+        if settings.cart_shipping_estimate and shop.metafields.shipping.marks != blank and pa_variant.metafields.shipping.profile == blank
+          assign pa_sheet_sub = 'products.addons.sheet.sub_shipping' | t
+        endif
+      -%}
+      <dialog class="pa-sheet" data-pa-sheet aria-labelledby="PaSheet-{{ pa_uid }}">
+        <div class="pa-sheet__panel">
+          <h2 class="pa-sheet__heading" id="PaSheet-{{ pa_uid }}">{{ 'products.addons.sheet.heading' | t }}</h2>
+          <p class="pa-sheet__sub">{{ pa_sheet_sub }}</p>
+          <ul class="pa-sheet__rows" role="list" data-pa-sheet-rows data-rec-source="product_addons" data-rec-slot="buynow_sheet" data-rec-anchor="{{ product.handle }}" data-rec-list></ul>
+          <button type="button" class="button button--accent pa-sheet__go" data-pa-sheet-go>
+            {{- 'products.addons.sheet.go' | t -}}
+          </button>
+          <button type="button" class="pa-sheet__skip" data-pa-sheet-skip>{{ 'products.addons.sheet.skip' | t }}</button>
+          <button type="button" class="pa-sheet__close" data-pa-sheet-close aria-label="{{ 'products.addons.sheet.close' | t | escape }}">
+            {%- render 'icon', name: 'close', size: 20 -%}
+          </button>
+        </div>
+      </dialog>
+    {%- endif -%}
+    <p class="pa__error" role="alert" data-pa-error hidden></p>
+    <p class="visually-hidden" role="status" aria-live="polite" data-pa-live></p>
+  </product-addons>
+{%- elsif pa_shown > 0 -%}
   {{ 'section-product-addons.css' | asset_url | stylesheet_tag }}
   <script type="module" src="{{ 'product-addons.js' | asset_url }}"></script>
 

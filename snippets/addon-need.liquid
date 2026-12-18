@@ -1,0 +1,33 @@
+{% doc %}
+  What an accessory group (or a cart line) is for, from its words: charger, screen, lens, case, band,
+  cable, power, audio or other. Order matters: "מגן עדשה" is a protector but not for the screen, and
+  "כבל טעינה" is a cable, not a charger. Used by snippets/addon-kit-groups, snippets/product-addons (the
+  order of the search based tabs) and snippets/cart-upsell (which needs a cart line already covers).
+
+  @param {string} text - A group's tag, word and label, or a product title.
+
+  @example
+  {%- capture need -%}{%- render 'addon-need', text: 'joy-fit-v1-iphone-17-case כיסוי' -%}{%- endcapture -%}
+{% enddoc %}
+{%- liquid
+  assign an_text = text | downcase
+  if an_text contains 'lens' or an_text contains 'עדש' or an_text contains 'מצלמ'
+    echo 'lens'
+  elsif an_text contains 'screen' or an_text contains 'מסך' or an_text contains 'זכוכית'
+    echo 'screen'
+  elsif an_text contains 'cable' or an_text contains 'כבל'
+    echo 'cable'
+  elsif an_text contains 'charger' or an_text contains 'מטען' or an_text contains 'טעינה'
+    echo 'charger'
+  elsif an_text contains 'case' or an_text contains 'כיסוי' or an_text contains 'cover'
+    echo 'case'
+  elsif an_text contains 'band' or an_text contains 'רצוע'
+    echo 'band'
+  elsif an_text contains 'power' or an_text contains 'סולל'
+    echo 'power'
+  elsif an_text contains 'airpods' or an_text contains 'אוזני' or an_text contains 'buds' or an_text contains 'earbud' or an_text contains 'audio'
+    echo 'audio'
+  else
+    echo 'other'
+  endif
+-%}

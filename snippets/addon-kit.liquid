@@ -1,0 +1,266 @@
+{% doc %}
+  "הערכה ל־<model>": the product page kit of a reviewed device (custom.joy_addon_groups +
+  custom.joy_addon_products). Up to three rows, one per need (snippets/addon-kit-groups: charger, screen
+  protector, case on an iPhone), each with one recommended item: the first available item of that group in
+  joy_addon_products, so choosing the recommendation is ordering the list in the dashboard. "החלפה (N)"
+  opens the group's next items (at most three), a case shows its colours as swatches, and every price reads
+  "+X ₪" next to the device's own price, which never changes. Nothing is ticked for the shopper: "כל הערכה"
+  ticks every row when the shopper presses it. Ticked rows ride along with the device's own buttons
+  (assets/product.js asks <product-addons> for selectedItems()).
+
+  Echoes "<rows>|||<markup>": the number of rows first, so snippets/product-addons can fall back to the
+  tabs when a device has none (every item sold out, or no group the kit uses).
+
+  On an Apple device no Samsung branded charger, cable or case is offered, even when a list still holds one.
+
+  @param {product} product - The device.
+  @param {variant} variant - The selected variant.
+  @param {string} groups - The output of snippets/addon-kit-groups.
+  @param {string} uid - Keeps the ids unique (the section id).
+{% enddoc %}
+{%- liquid
+  assign pk_candidates = product.metafields.custom.joy_addon_products.value
+  assign pk_lines = groups | strip | remove_first: '###' | split: '###'
+  assign pk_variant = variant | default: product.selected_or_first_available_variant | default: product.variants.first
+  assign pk_title = product.title | downcase
+  assign pk_vendor = product.vendor | downcase | strip
+  assign pk_apple = false
+  if pk_vendor == 'apple' or pk_title contains 'iphone' or pk_title contains 'ipad'
+    assign pk_apple = true
+  endif
+  assign pk_rows = 0
+  assign pk_kit_total = 0
+  assign pk_all_regular = true
+  assign pk_rows_html = ''
+-%}
+{%- for pk_line in pk_lines -%}
+  {%- liquid
+    if pk_rows >= 3
+      break
+    endif
+    assign pk_parts = pk_line | split: '|'
+    assign pk_kind = pk_parts[0]
+    unless pk_kind == 'kit' or pk_kind == 'auto'
+      continue
+    endunless
+    assign pk_need = pk_parts[1]
+    assign pk_word = pk_parts[3]
+    assign pk_tag = pk_parts[4]
+    assign pk_reason = pk_parts[5] | strip
+    assign pk_found = 0
+    assign pk_hero_price = 0
+    assign pk_handles = ','
+    assign pk_swatch_groups = ''
+    assign pk_row = pk_rows | plus: 1
+    assign pk_row_id = 'PaKit-' | append: uid | append: '-' | append: pk_row
+  -%}
+  {%- capture pk_opts -%}
+    {%- for pk_batch in (0..2) -%}
+      {%- if pk_found >= 4 -%}{%- break -%}{%- endif -%}
+      {%- assign pk_offset = pk_batch | times: 50 -%}
+      {%- for pk_item in pk_candidates offset: pk_offset limit: 50 -%}
+        {%- liquid
+          if pk_found >= 4
+            break
+          endif
+          assign pk_type = pk_item.type | slice: 0, 2
+          assign pk_key = ',' | append: pk_item.handle | append: ','
+          if pk_item.id == product.id or pk_handles contains pk_key
+            continue
+          endif
+          unless pk_item.available and pk_item.published_at != blank and pk_type == 'א.' and pk_item.featured_media != blank
+            continue
+          endunless
+          unless pk_item.tags contains pk_tag
+            continue
+          endunless
+          if pk_apple
+            assign pk_item_vendor = pk_item.vendor | downcase
+            assign pk_item_title = pk_item.title | downcase
+            if pk_item_vendor contains 'samsung' or pk_item_title contains 'samsung'
+              continue
+            endif
+          endif
+          assign pk_found = pk_found | plus: 1
+          assign pk_handles = pk_handles | append: pk_item.handle | append: ','
+          assign pk_v = pk_item.selected_or_first_available_variant
+          if pk_found == 1
+            assign pk_hero_price = pk_v.price
+          endif
+
+          # Colour swatches: the item's colour option, its available values (at most six).
+          assign pk_color_option = nil
+          for pk_option in pk_item.options_with_values
+            assign pk_option_name = pk_option.name | downcase
+            if pk_option_name contains 'צבע' or pk_option_name contains 'color' or pk_option_name contains 'colour'
+              assign pk_color_option = pk_option
+              break
+            endif
+          endfor
+          assign pk_show_variant_title = false
+          if pk_item.variants.size > 1 and pk_color_option == nil
+            assign pk_show_variant_title = true
+          endif
+          assign pk_opt_title = pk_item.title
+          if pk_show_variant_title
+            assign pk_opt_title = pk_opt_title | append: ' / ' | append: pk_v.title
+          endif
+          assign pk_image = pk_v.featured_media.preview_image | default: pk_v.featured_image | default: pk_item.featured_media.preview_image
+        -%}
+        <div
+          class="pa-kit__opt"
+          data-pa-item
+          data-pa-opt="{{ pk_found }}"
+          data-rec-item="{{ pk_item.handle }}"
+          data-pa-handle="{{ pk_item.handle }}"
+          data-pa-variant="{{ pk_v.id }}"
+          data-pa-price="{{ pk_v.price }}"
+          data-pa-title="{{ pk_opt_title | escape }}"
+          {% if pk_found > 1 %}hidden{% endif %}
+        >
+          {%- for pk_hv in pk_item.variants limit: 6 -%}
+            {%- if pk_hv.available -%}
+              {%- render 'eilat-hardware-variant', variant: pk_hv -%}
+              {%- if pk_hv.metafields.shipping.profile != blank -%}{%- assign pk_all_regular = false -%}{%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          <span class="pa-kit__media">
+            {%- render 'image',
+              image: pk_image,
+              widths: '120,240',
+              sizes: '56px',
+              decorative: true,
+              class: 'pa-kit__img'
+            -%}
+          </span>
+          <span class="pa-kit__text">
+            <span class="pa-kit__need">{% if pk_reason != blank %}{{ pk_reason | escape }}{% else %}{{ pk_word | escape }}{% endif %}</span>
+            {%- comment -%} The trailing LRM: a title that ends in Latin keeps its last mark in place (snippets/product-addons-card). {%- endcomment -%}
+            <span class="pa-kit__title" data-pa-opt-title>{{ pk_opt_title | escape }}&lrm;</span>
+          </span>
+          <span class="pa-kit__price" dir="ltr" data-pa-opt-price>+{{ pk_v.price | money_without_trailing_zeros }}</span>
+        </div>
+          {%- capture pk_swatch_groups -%}
+            {{- pk_swatch_groups -}}
+          {%- if pk_color_option != nil -%}
+            {%- assign pk_swatches = 0 -%}
+            {%- capture pk_swatch_html -%}
+              {%- for pk_value in pk_color_option.values -%}
+                {%- if pk_swatches >= 6 -%}{%- break -%}{%- endif -%}
+                {%- if pk_value.available and pk_value.variant != blank -%}
+                  {%- liquid
+                    assign pk_swatches = pk_swatches | plus: 1
+                    assign pk_sv = pk_value.variant
+                    assign pk_sv_image = pk_sv.featured_media.preview_image | default: pk_sv.featured_image | default: pk_image
+                  -%}
+                  {%- capture pk_swatch_style -%}{%- render 'color-swatch', value: pk_value -%}{%- endcapture -%}
+                  <button
+                    type="button"
+                    class="pa-kit__swatch{% if pk_swatch_style == blank %} pa-kit__swatch--unknown{% endif %}"
+                    style="{{ pk_swatch_style | strip }}"
+                    aria-pressed="{% if pk_sv.id == pk_v.id %}true{% else %}false{% endif %}"
+                    aria-label="{{ 'products.addons.kit.swatch_label' | t: color: pk_value }}"
+                    title="{{ pk_value | escape }}"
+                    data-pa-swatch
+                    data-variant="{{ pk_sv.id }}"
+                    data-price="{{ pk_sv.price }}"
+                    data-price-text="+{{ pk_sv.price | money_without_trailing_zeros | escape }}"
+                    {% if pk_sv_image != blank %}data-img="{{ pk_sv_image | image_url: width: 240 }}"{% endif %}
+                  ></button>
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endcapture -%}
+            {%- if pk_swatches > 1 -%}
+              <span class="pa-kit__swatches" role="group" data-pa-swatches="{{ pk_found }}"{% if pk_found > 1 %} hidden{% endif %} aria-label="{{ 'products.addons.kit.swatches_label' | t: title: pk_item.title }}">{{ pk_swatch_html }}</span>
+            {%- endif -%}
+          {%- endif -%}
+          {%- endcapture -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if pk_found > 0 -%}
+    {%- liquid
+      assign pk_rows = pk_rows | plus: 1
+      assign pk_kit_total = pk_kit_total | plus: pk_hero_price
+      assign pk_alt_count = pk_found | minus: 1
+    -%}
+    {%- capture pk_rows_html -%}
+      {{- pk_rows_html -}}
+      <li class="pa-kit__row" data-pa-row data-pa-need="{{ pk_need | escape }}">
+        <div class="pa-kit__line">
+          <input class="pa-kit__check" type="checkbox" id="{{ pk_row_id }}" data-pa-check>
+          <label class="pa-kit__label" for="{{ pk_row_id }}">
+            {{- pk_opts -}}
+          </label>
+        </div>
+        {%- if pk_alt_count > 0 or pk_swatch_groups != blank -%}
+          <div class="pa-kit__more">
+            {{- pk_swatch_groups -}}
+            {%- if pk_alt_count > 0 -%}
+            <button
+              type="button"
+              class="pa-kit__swap"
+              aria-expanded="false"
+              aria-controls="{{ pk_row_id }}-alts"
+              data-pa-swap
+            >
+              {{- 'products.addons.kit.swap' | t: count: pk_alt_count -}}
+            </button>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+        {%- if pk_alt_count > 0 -%}
+          <div class="pa-kit__alts" id="{{ pk_row_id }}-alts" data-pa-alts hidden>
+            <p class="pa-kit__alts-title" id="{{ pk_row_id }}-alts-title">{{ 'products.addons.kit.alts_heading' | t: need: pk_word }}</p>
+            <ul class="pa-kit__alt-list" role="list" aria-labelledby="{{ pk_row_id }}-alts-title" data-pa-alt-list></ul>
+          </div>
+        {%- endif -%}
+      </li>
+    {%- endcapture -%}
+  {%- endif -%}
+{%- endfor -%}
+{{- pk_rows -}}|||
+{%- if pk_rows > 0 -%}
+  {%- capture pk_model -%}{%- render 'accessory-model', product: product -%}{%- endcapture -%}
+  {%- liquid
+    assign pk_model = pk_model | strip
+    if pk_model == blank
+      assign pk_heading = 'products.addons.kit.heading_generic' | t
+    else
+      assign pk_heading = 'products.addons.kit.heading' | t: model: pk_model
+    endif
+    if pk_title contains 'iphone'
+      assign pk_sub = 'products.addons.kit.sub_iphone' | t
+    else
+      assign pk_sub = 'products.addons.kit.sub' | t
+    endif
+
+    # The national store charges one delivery per order and shipping profile (snippets/shipping-estimate), so an
+    # accessory of the regular profile next to a device of the same profile adds nothing: said only when the
+    # theme can see it (estimate on, profiles marked by the dashboard, every item here and the device regular).
+    assign pk_note = 'products.addons.kit.note' | t
+    if settings.cart_shipping_estimate and shop.metafields.shipping.marks != blank and pk_variant.metafields.shipping.profile == blank and pk_all_regular
+      assign pk_note = 'products.addons.kit.note_shipping' | t
+    endif
+  -%}
+  <div class="pa__head">
+    <h2 class="pa__heading">{{ pk_heading | escape }}</h2>
+    <p class="pa__sub" data-pa-sub>{{ pk_sub }}</p>
+  </div>
+  <ul class="pa-kit__rows" role="list" data-pa-rows data-rec-list>
+    {{- pk_rows_html -}}
+  </ul>
+  <div class="pa-kit__bar">
+    <p class="pa-kit__sum" data-pa-kit-sum aria-live="polite">
+      <span class="pa-kit__sum-device">{{ 'products.addons.kit.device' | t }} <span dir="ltr">{{ pk_variant.price | money_without_trailing_zeros }}</span></span>
+      <span class="pa-kit__sum-extra" data-pa-kit-extra hidden></span>
+    </p>
+    {%- if pk_rows > 1 -%}
+      <button type="button" class="pa-kit__all" aria-pressed="false" data-pa-kit-all>
+        <span class="pa-kit__all-off">{{ 'products.addons.kit.all' | t }} <span dir="ltr" data-pa-kit-total>+{{ pk_kit_total | money_without_trailing_zeros }}</span></span>
+        <span class="pa-kit__all-on">{%- render 'icon', name: 'check', size: 16 -%}{{ 'products.addons.kit.all_on' | t }}</span>
+      </button>
+    {%- endif -%}
+  </div>
+  <p class="pa-kit__note" data-pa-kit-note>{{ pk_note }}</p>
+{%- endif -%}

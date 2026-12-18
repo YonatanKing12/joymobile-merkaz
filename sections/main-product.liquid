@@ -163,11 +163,13 @@
       render 'product-addons', product: product, variant: current_variant, section_id: section.id, layout: addons_block.settings.layout
     endcapture
   endif
+  # The kit reads after the device's price and options, right above the buttons it rides on (the shopper sees
+  # what the phone costs before any accessory). Without a buy buttons block it goes above the price.
   if addons_html contains 'data-pa-state="ready"'
-    if has_price_block
-      assign addons_spot = 'price'
-    elsif buy_block != nil
+    if buy_block != nil
       assign addons_spot = 'buy_buttons'
+    elsif has_price_block
+      assign addons_spot = 'price'
     endif
   endif
 -%}
@@ -622,7 +624,7 @@
       const buy = root?.querySelector('.product__buy');
       const card = buy?.querySelector('product-addons');
       const later = card?.dataset.paState === 'loading';
-      const anchor = buy?.querySelector(':scope > .product-block--price, :scope > .product-block--buy');
+      const anchor = buy?.querySelector(':scope > .product-block--buy') || buy?.querySelector(':scope > .product-block--price');
       const lines = root?.querySelector('.product__buy .product-block--lines');
       const mark = lines && document.createComment('product-block--lines');
       lines?.before(mark);
@@ -632,8 +634,7 @@
       const wide = matchMedia('(min-width: 992px)');
       const phone = matchMedia('(max-width: 767px)');
       const place = () => {
-        /* A ready card sits right above the price and the buttons at every width, so the price by the
-           buttons is the final one (device + ticked accessories, assets/product-addons.js). */
+        /* A ready card sits right above the buttons at every width, after the price and the options. */
         if (card && !later && anchor && card.nextElementSibling !== anchor) anchor.before(card);
         if (wide.matches) {
           if (lines && lines.parentElement !== slot) slot.prepend(lines);
@@ -1265,12 +1266,13 @@
           "type": "select",
           "id": "layout",
           "label": "עיצוב",
-          "info": "להשוואה בלי לשמור: מוסיפים לכתובת של דף מוצר ?addons=carousel או ?addons=grid",
+          "info": "הערכה מוצגת במכשירים עם רשימת אביזרים מאומתת מהדשבורד (update_product_addons); מכשיר בלי רשימה כזו מציג רשת אריחים. להשוואה בלי לשמור: ?addons=carousel או ?addons=grid בכתובת של דף מוצר.",
           "options": [
+            { "value": "kit", "label": "הערכה: שורה לכל צורך (מטען, מגן מסך, כיסוי)" },
             { "value": "grid", "label": "רשת אריחים" },
             { "value": "carousel", "label": "קרוסלה עם סיכום הערכה" }
           ],
-          "default": "grid"
+          "default": "kit"
         }
       ]
     },
