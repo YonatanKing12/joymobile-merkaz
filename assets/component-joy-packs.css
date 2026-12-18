@@ -23,6 +23,7 @@
 /* The designed banner: the whole picture is one button. */
 .jp-banner {
   position: relative;
+  container-type: inline-size;
   display: block;
   width: 100%;
   padding: 0;
@@ -1012,7 +1013,7 @@
   background: #fff;
   color: #060433;
   font-weight: 800;
-  font-size: clamp(0.8125rem, 2.6vw, 1rem);
+  font-size: clamp(0.8125rem, 3.6cqi, 1.125rem);
   line-height: 1.2;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgb(6 4 51 / 22%);
