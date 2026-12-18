@@ -22,6 +22,7 @@
 
 /* The designed banner: the whole picture is one button. */
 .jp-banner {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -998,4 +999,21 @@
   .jp-success__badge {
     animation: none;
   }
+}
+
+/* "החל מ X ₪" on the banner (owner, 18.12): the cheapest pack shown for this phone, in this store's price. It sits under
+   the banner's own words, on the start side. */
+.jp-banner__from {
+  position: absolute;
+  inset-block-end: 13%;
+  inset-inline-start: 4.5%;
+  padding: 0.3em 0.85em;
+  border-radius: 999px;
+  background: #fff;
+  color: #060433;
+  font-weight: 800;
+  font-size: clamp(0.8125rem, 2.6vw, 1rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(6 4 51 / 22%);
 }

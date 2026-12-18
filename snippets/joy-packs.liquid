@@ -55,6 +55,7 @@
     assign jp_fsep = '@@JF@@'
     assign jp_entries = ''
     assign jp_count = 0
+    assign jp_min_price = 0
     assign jp_best_saving = 0
     assign jp_has_best = false
     assign jp_group = 'JoyPack-' | append: uid
@@ -285,6 +286,9 @@
         assign jp_case_html = jp_case_html | replace_first: 'class="jp-shot"', 'class="jp-shot jp-shot--main"'
       endif
       assign jp_count = jp_count | plus: 1
+      if jp_min_price == 0 or jp_price < jp_min_price
+        assign jp_min_price = jp_price
+      endif
     -%}
     {%- capture jp_media -%}
       <span class="jp-shots jp-shots--{{ jp_tone }}">{{ jp_plate_html }}{{ jp_case_html }}<span class="jp-shots__rest">{{ jp_small_html }}</span></span>
@@ -542,6 +546,10 @@
               >
             {%- endif -%}
           </picture>
+          {%- if jp_min_price > 0 -%}
+            {%- assign jp_from_text = jp_min_price | money_without_trailing_zeros -%}
+            <span class="jp-banner__from">{{ 'products.packs.from_price' | t: price: jp_from_text }}</span>
+          {%- endif -%}
         </button>
       {%- else -%}
         <div class="jp-entry">
