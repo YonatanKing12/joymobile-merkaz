@@ -1183,24 +1183,6 @@
         "info": "תמונה מרובעת לטלפון. ריק, כשיש תמונת מחשב: גם בטלפון מוצגת תמונת המחשב של סמסונג."
       },
       {
-        "type": "image_picker",
-        "id": "packs_plate_best",
-        "label": "רקע החבילה המודגשת (Pure)",
-        "info": "במה ריקה, בלי מוצרים, ביחס 16:10. התמונות האמיתיות של הפריטים מונחות עליה באריחים לבנים. ריק: הרקע של התבנית (assets/joy-packs-bg-pure-800.webp)."
-      },
-      {
-        "type": "image_picker",
-        "id": "packs_plate_top",
-        "label": "רקע החבילה היקרה (Premium)",
-        "info": "במה ריקה, בלי מוצרים. ריק: הרקע של התבנית (assets/joy-packs-bg-premium-800.webp)."
-      },
-      {
-        "type": "image_picker",
-        "id": "packs_plate_base",
-        "label": "רקע החבילה הבסיסית (Joy)",
-        "info": "במה ריקה, בלי מוצרים. ריק: הרקע של התבנית (assets/joy-packs-bg-joy-800.webp)."
-      },
-      {
         "type": "header",
         "content": "\"רגע לפני התשלום\" (ניסוי)"
       },

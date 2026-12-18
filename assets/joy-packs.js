@@ -11,8 +11,8 @@
  *              the cart page when the theme is set to it. After "קנייה עכשיו" it takes the place of the kit's buy now
  *              sheet ("רגע לפני התשלום", which is not on a page that shows the packs): the phone goes in as buy now
  *              adds it, the dialog follows under the same rules, its way out is "המשך לתשלום" (the main button), and
- *              ×, Escape, the backdrop and the way out all go to checkout; after a pack, the success view's main
- *              action is "לתשלום". A pack already in the cart, or every need covered: straight to checkout.
+ *              ×, Escape, the backdrop and the way out all go to checkout, and so does a pack. A pack already in the
+ *              cart, or every need covered: straight to checkout.
  *   cart       from the cart's row that replaces the kit's single items (snippets/cart-upsell, <joy-packs-offer> in
  *              assets/cart-upsell.js, openPacks() below). The phone is in the cart, so the pack goes alone. The lines
  *              carry _rec_slot drawer_packs or cart_packs. Off the phone's page, the dialog comes from
@@ -22,15 +22,14 @@
  *              /cart.js on every open), a pack rides along with the phone's own add to cart (takeArmed()), so the
  *              phone and the pack go in one /cart/add.js call, through the same path as every other add (deposit
  *              choice). Otherwise the pack goes alone.
- * Nothing is chosen in advance: every pack has its own add button with its price. On a phone the packs are rows; a row
- * opens (its items) with a tap, the highlighted one starts open. After an add the dialog shows "✓ Pure Pack נוסף
- * לעגלה", the cart's total, "לעגלה" and "המשך קנייה".
+ * Nothing is chosen in advance: every pack is a promo row (its picture, its four lines, its price) with its own
+ * "הוספה לסל", the same on a computer and a phone. After a pack goes in, the dialog closes and the shopper sees the cart
+ * or checkout (success() below).
  *
  * Every line of a pack carries _joy_pack (the key), _joy_pack_name and _joy_pack_of (the phone's product id), for the
  * cart's chip and for the discount that gives the pack price, and the recommendation properties (_rec_source
- * joy_packs, _rec_slot pdp_packs, assets/rec-tracking.js). Prices are server-rendered; the only sum printed here is the
- * cart's own total, in the shop's money format. */
-import { define, emit, fetchJSON, formatMoney, lockScroll, routes, announce } from '@theme/global';
+ * joy_packs, _rec_slot pdp_packs, assets/rec-tracking.js). Prices are server-rendered. */
+import { define, emit, fetchJSON, lockScroll, routes, announce } from '@theme/global';
 import { addItems } from '@theme/cart';
 import { recProperties, recScan } from '@theme/rec-tracking';
 
@@ -127,6 +126,16 @@ class JoyPacks extends HTMLElement {
     if (location.hash === '#joy-packs' && this.openers.length && !this.hasAttribute('data-floating')) {
       requestAnimationFrame(() => this.open({ context: 'banner', opener: this.openers[0] }));
     }
+    this.warm();
+  }
+
+  /* The promo pictures are lazy (the dialog is closed on load): fetch them once the page is idle, so the dialog opens
+     with its pictures in place, after the add to cart as much as from the banner. */
+  warm() {
+    const go = () => this.dialog?.querySelectorAll('img[loading="lazy"]').forEach((img) => img.setAttribute('loading', 'eager'));
+    const idle = () => (window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500));
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
   }
 
   disconnectedCallback() {
@@ -139,10 +148,7 @@ class JoyPacks extends HTMLElement {
     if (this.openers.includes(e.currentTarget)) return this.open({ context: 'banner', opener: e.currentTarget });
     const t = e.target;
     // A click on the backdrop lands on the <dialog> itself (the frame fills the rest of it).
-    if (t === this.dialog || t.closest('[data-jp-close]') || t.closest('[data-jp-continue]')) return this.dialog.close();
-    if (t.closest('[data-jp-exit]')) return this.dialog.close();
-    const toggle = t.closest('[data-jp-toggle]');
-    if (toggle) return this.expand(toggle.closest('[data-jp-pack]'), toggle.getAttribute('aria-expanded') !== 'true');
+    if (t === this.dialog || t.closest('[data-jp-close]') || t.closest('[data-jp-exit]')) return this.dialog.close();
     const add = t.closest('[data-jp-add]');
     if (add) this.add(add.closest('[data-jp-pack]'), add);
   }
@@ -191,10 +197,8 @@ class JoyPacks extends HTMLElement {
     this.done = false;
     this.handoff = false;
     this.error('');
-    this.view('packs');
     this.dialog.querySelector('[data-jp-confirm]').hidden = context !== 'after_add';
-    const best = this.cards.find((c) => c.hasAttribute('data-jp-best')) || this.cards[0];
-    this.cards.forEach((card) => this.expand(card, card === best));
+    this.dialog.querySelectorAll('img[loading="lazy"]').forEach((img) => img.setAttribute('loading', 'eager'));
     this.setMode(mode || this.dataset.mode);
     this.setExit(context === 'after_add' && this.then === 'checkout');
     this.dialog.showModal();
@@ -209,24 +213,13 @@ class JoyPacks extends HTMLElement {
     if (context === 'banner') this.refreshMode();
   }
 
-  /* After "קנייה עכשיו": the way out and the success view's main action go to checkout; any other way, as printed. */
+  /* After "קנייה עכשיו" the way out is the way to checkout: "המשך לתשלום", the main button; any other way, as printed. */
   setExit(toCheckout) {
     const exit = this.dialog.querySelector('[data-jp-exit]');
-    const cart = this.dialog.querySelector('[data-jp-to-cart]');
-    const more = this.dialog.querySelector('[data-jp-continue]');
-    if (exit) {
-      exit.dataset.label ??= exit.textContent;
-      exit.textContent = toCheckout ? this.dataset.exitCheckout || exit.dataset.label : exit.dataset.label;
-      exit.classList.toggle('jp-dialog__exit--primary', toCheckout);
-    }
-    if (cart) {
-      cart.dataset.label ??= cart.textContent;
-      cart.dataset.href ??= cart.getAttribute('href');
-      cart.textContent = toCheckout ? this.dataset.toCheckout || cart.dataset.label : cart.dataset.label;
-      cart.setAttribute('href', toCheckout ? `${routes.root}checkout` : cart.dataset.href);
-      cart.parentElement?.classList.toggle('jp-success__actions--single', toCheckout);
-    }
-    if (more) more.hidden = toCheckout;
+    if (!exit) return;
+    exit.dataset.label ??= exit.textContent;
+    exit.textContent = toCheckout ? this.dataset.exitCheckout || exit.dataset.label : exit.dataset.label;
+    exit.classList.toggle('jp-dialog__exit--primary', toCheckout);
   }
 
   onClose() {
@@ -242,21 +235,6 @@ class JoyPacks extends HTMLElement {
       return emit('cart:open', { opener: this.opener });
     }
     if (this.opener?.isConnected) this.opener.focus({ preventScroll: true });
-  }
-
-  /* A row on a phone: open one, close the others. On a computer every card is open. */
-  expand(card, open) {
-    if (!card) return;
-    if (open) this.cards.forEach((c) => c !== card && this.expand(c, false));
-    card.classList.toggle('is-open', open);
-    card.querySelector('[data-jp-toggle]')?.setAttribute('aria-expanded', String(open));
-  }
-
-  view(name) {
-    this.dialog.dataset.view = name;
-    const success = name === 'success';
-    this.dialog.querySelector('[data-jp-success]').hidden = !success;
-    for (const sel of ['.jp-dialog__head', '.jp-dialog__body', '.jp-dialog__foot']) this.dialog.querySelector(sel).hidden = success;
   }
 
   setMode(mode) {

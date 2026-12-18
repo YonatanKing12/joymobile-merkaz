@@ -1,7 +1,6 @@
 // "חבילות אביזרים" in the browser: assets/joy-packs.js with the real assets/product.js, on markup rendered from
-// snippets/joy-packs. The cart payload, opening after the phone's add (once per phone and session) and from the banner,
-// the rows on a phone, both ways of adding, the success view and the way out. jsdom (CI installs it: npm install
-// --no-save jsdom@24).
+// snippets/joy-packs. The cart payload, opening after the phone's add and from the banner, the promo rows, adding a pack
+// (alone), the way out and "קנייה עכשיו". jsdom (CI installs it: npm install --no-save jsdom@24).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
@@ -127,7 +126,7 @@ test("the cart lines of a pack: one per variant, its keys and the recommendation
   assert.equal(mod.shouldShow(null), true);
 });
 
-test("after the phone's add: the dialog follows with the confirmation, nothing chosen, Pure's row open", async () => {
+test("after the phone's add: the dialog follows with the confirmation, nothing chosen", async () => {
   const { window, log, dialog, $, addToCart, card } = await mount();
   addToCart.click();
   await flush();
@@ -141,9 +140,11 @@ test("after the phone's add: the dialog follows with the confirmation, nothing c
   assert.equal($("[data-jp-confirm]").hidden, false);
   assert.match($("[data-jp-confirm]").textContent, /iPhone 17 נוסף לעגלה/);
   assert.equal(window.document.activeElement, $(".jp-dialog__title"));
-  assert.ok(card("pure").classList.contains("is-open"));
-  assert.equal(card("pure").querySelector("[data-jp-toggle]").getAttribute("aria-expanded"), "true");
-  assert.equal(card("joy").querySelector("[data-jp-toggle]").getAttribute("aria-expanded"), "false");
+  // Nothing is chosen or opened for the shopper: every row is the same promo, with its own "הוספה לסל".
+  assert.equal(dialog.querySelectorAll("[data-jp-add]").length, 3);
+  assert.equal(dialog.querySelector("[data-jp-toggle], .is-open"), null);
+  // The promo pictures are asked for when the dialog opens.
+  assert.equal(dialog.querySelectorAll('img[loading="lazy"]').length, 0);
   assert.equal($("[data-jp-note]").textContent, ""); // the confirmation says it all
   assert.deepEqual(log.locks, [true]);
 });
@@ -315,7 +316,6 @@ test("a failed add stays in the dialog with the message, whichever way it went",
   button.click();
   await flush();
   assert.equal(solo.dialog.hasAttribute("open"), true);
-  assert.equal(solo.dialog.dataset.view, "packs");
   assert.match(solo.$("[data-jp-error]").textContent, /עד 2 יחידות/);
   assert.equal(button.hasAttribute("aria-busy"), false);
 
@@ -326,19 +326,19 @@ test("a failed add stays in the dialog with the message, whichever way it went",
   rideButton.click();
   await flush();
   await flush();
-  assert.equal(riding.dialog.dataset.view, "packs");
+  assert.equal(riding.dialog.hasAttribute("open"), true);
   assert.match(riding.$("[data-jp-error]").textContent, /לא נשאר מלאי/);
   assert.equal(rideButton.hasAttribute("aria-busy"), false);
 });
 
-test("on a phone a tap opens one row and closes the others", async () => {
-  const { banner, card } = await mount();
-  banner.click();
-  card("joy").querySelector("[data-jp-toggle]").click();
-  assert.ok(card("joy").classList.contains("is-open"));
-  assert.equal(card("pure").classList.contains("is-open"), false);
-  card("joy").querySelector("[data-jp-toggle]").click();
-  assert.equal(card("joy").classList.contains("is-open"), false);
+test("the promo pictures load once the page is idle, so the dialog opens with them in place", async () => {
+  const { window, dialog } = await mount();
+  const arts = () => [...dialog.querySelectorAll("img.jp-card__art, img.jp-card__logo")];
+  assert.ok(arts().length >= 3);
+  // jsdom's document is complete at once: the idle callback (or its timeout) runs soon after.
+  await new Promise((r) => (window.requestIdleCallback ? window.requestIdleCallback(r) : setTimeout(r, 1600)));
+  await new Promise((r) => setTimeout(r, 1600));
+  assert.ok(arts().every((img) => img.getAttribute("loading") === "eager"));
 });
 
 // "קנייה עכשיו" on a phone that shows the packs: the dialog takes the place of the kit's buy now sheet.
@@ -421,9 +421,6 @@ test("after a buy now, the banner and the add to cart get their own way out back
   await flush();
   assert.equal(env.$("[data-jp-exit]").textContent, "המשך בלי חבילה");
   assert.equal(env.$("[data-jp-exit]").classList.contains("jp-dialog__exit--primary"), false);
-  assert.equal(env.$("[data-jp-to-cart]").textContent, "לעגלה");
-  assert.equal(env.$("[data-jp-to-cart]").getAttribute("href"), "/cart");
-  assert.equal(env.$("[data-jp-continue]").hidden, false);
   env.dialog.close();
   assert.deepEqual(env.log.assigns, ["/checkout"]);
 });

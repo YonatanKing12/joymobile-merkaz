@@ -12,9 +12,12 @@ const OTTERBOX = idOf("840434730087"); // Premium only
 
 const cards = (html) => [...html.matchAll(/data-jp-pack="(\w+)"/g)].map((m) => m[1]);
 const card = (html, key) => html.split(/<li\s+class="jp-card/).find((part) => part.includes(`data-jp-pack="${key}"`)) || "";
-const head = (html, key) => card(html, key).split('<button type="button" class="jp-card__toggle"')[0];
-const lines = (html, key) => [...card(html, key).matchAll(/class="jp-check( jp-check--up)?"[\s\S]*?jp-check__text">([^<]*)&lrm;/g)].map((m) => (m[1] ? "↑ " : "") + m[2]);
-const addLabel = (html, key) => (card(html, key).match(/data-jp-add>\s*<span>([\s\S]*?)<\/span>\s*<\/button>/)?.[1] || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const lines = (html, key) => [...card(html, key).matchAll(/<li class="jp-line" data-jp-variant="\d+" title="[^"]*">([^<]*)&lrm;<\/li>/g)].map((m) => m[1]);
+const addLabel = (html, key) => card(html, key).match(/<button type="button" class="jp-card__add" aria-label="([^"]*)" data-jp-add>([^<]*)<\/button>/)?.slice(1) || [];
+const price = (html, key) => (card(html, key).match(/<p class="jp-card__price">([\s\S]*?)<\/p>/)?.[1] || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const apart = (html, key) => card(html, key).match(/<p class="jp-card__apart">([^<]*)<\/p>/)?.[1];
+const art = (html, key) => card(html, key).match(/<img\s+class="jp-card__art"\s+src="([^"]+)"\s+srcset="([^"]+)"/)?.slice(1);
+const logo = (html, key) => card(html, key).match(/<img class="jp-card__logo" src="([^"]+)" alt="" aria-hidden="true"/)?.[1];
 
 test("three packs: the priciest first, Pure in the middle and highlighted; nothing chosen in advance", () => {
   const html = renderPacks();
@@ -22,35 +25,39 @@ test("three packs: the priciest first, Pure in the middle and highlighted; nothi
   assert.doesNotMatch(html, /checked|type="radio"/);
   assert.equal((html.match(/jp-card__badge/g) || []).length, 1);
   assert.match(card(html, "pure"), /jp-card--best/);
-  assert.match(card(html, "pure"), /הכי משתלם/);
-  // Every pack has its own button with its price; Pure's is the filled one.
-  assert.equal(addLabel(html, "pure"), "הוספה Pure Pack ב 258 ₪");
-  assert.equal(addLabel(html, "joy"), "הוספה Joy Pack ב 223 ₪");
-  assert.match(card(html, "pure"), /class="button button--accent jp-card__add"/);
-  assert.match(card(html, "joy"), /class="button button--outline jp-card__add"/);
-  // The way out is as plain as the packs.
+  assert.match(card(html, "pure"), /<span class="jp-card__badge">הכי משתלם<\/span>/);
+  // Every pack has its own filled "הוספה לסל"; its name and price are in the button's label.
+  assert.deepEqual(addLabel(html, "pure"), ["הוספה לסל: Pure Pack ב 258 ₪", "הוספה לסל"]);
+  assert.deepEqual(addLabel(html, "joy"), ["הוספה לסל: Joy Pack ב 223 ₪", "הוספה לסל"]);
+  assert.deepEqual(addLabel(html, "premium"), ["הוספה לסל: Premium Pack ב 317 ₪", "הוספה לסל"]);
+  // Each row is a list item named by its pack (the name is drawn in the picture, and here for screen readers).
+  assert.match(card(html, "pure"), /aria-labelledby="JoyPack-main-pure-name"/);
+  assert.match(card(html, "pure"), /<h3 class="jp-card__name visually-hidden" id="JoyPack-main-pure-name">Pure Pack<\/h3>/);
+  // The way out: a quiet text button.
   assert.match(html, /<button type="button" class="jp-dialog__exit" data-jp-exit>המשך בלי חבילה<\/button>/);
 });
 
-test("prices: whole shekels to the nearest, no struck out price, and the numbers add up on screen", () => {
+test("prices: whole shekels to the nearest, ״בלבד״ and ״בנפרד״, no struck out price", () => {
   const html = renderPacks();
   assert.doesNotMatch(html, /<s[ >]|line-through/);
-  // National prices, VAT included. Pure: 140 + 118 + 35 + 177 = 470 → "בנפרד 470 ₪", 470 − 258 = "חוסכים 212 ₪".
-  assert.match(head(html, "pure"), /jp-card__price" dir="ltr">258 ₪<\/span>\s*<span class="jp-card__apart">בנפרד 470 ₪</);
-  assert.match(head(html, "pure"), /<p class="jp-card__save">חוסכים 212 ₪<\/p>/);
-  assert.match(head(html, "joy"), /בנפרד 306 ₪[\s\S]*חוסכים 83 ₪/);
-  assert.match(head(html, "premium"), /בנפרד 494 ₪[\s\S]*חוסכים 177 ₪/);
-  // The phone row has the same numbers.
-  assert.match(card(html, "pure").split('data-jp-toggle')[1], /בנפרד 470 ₪[\s\S]*חוסכים 212 ₪/);
-  // Down below half a shekel: with the lens at 29.20 Joy separately is 300.20, shown 300, and saves 77.
+  assert.equal(price(html, "pure"), "258 ₪ בלבד");
+  assert.match(card(html, "pure"), /<span class="jp-card__amount" dir="ltr">258 ₪<\/span> <span class="jp-card__only">בלבד<\/span>/);
+  assert.equal(apart(html, "pure"), "בנפרד 470 ₪");
+  assert.equal(apart(html, "joy"), "בנפרד 306 ₪");
+  assert.equal(apart(html, "premium"), "בנפרד 494 ₪");
+  assert.equal(price(html, "joy"), "223 ₪ בלבד");
+  assert.equal(price(html, "premium"), "317 ₪ בלבד");
+  // The saving is said once, in the line under the heading; the rows show the two prices only.
+  assert.doesNotMatch(html.replace(/jp-dialog__hook[^>]*>[^<]*</, ""), /חוסכים/);
+  // Down below half a shekel: with the lens at 29.20 Joy separately rounds down.
   const cheapLens = renderPacks({ product: phone({ edit: (data, refs) => (refs.find((r) => r.id === LENS).price = 2920) }) });
-  assert.match(head(cheapLens, "joy"), /בנפרד 300 ₪[\s\S]*חוסכים 77 ₪/);
+  assert.equal(apart(cheapLens, "joy"), "בנפרד 300 ₪");
 });
 
-test("the header: the fit once, the hook from the JSON (or the box line by default), the best saving", () => {
+test("the header: ״חבילות אביזרים ל iPhone 17״, the hook from the JSON (or the box line by default), the best saving", () => {
   const html = renderPacks();
-  assert.match(html, /<h2 class="jp-dialog__title"[^>]*>חבילות אביזרים<\/h2>/);
-  assert.equal((html.match(/מותאם בדיוק ל iPhone 17/g) || []).length, 1);
+  assert.match(html, /<h2 class="jp-dialog__title"[^>]*>חבילות אביזרים ל iPhone 17<\/h2>/);
+  assert.doesNotMatch(html, /מותאם בדיוק/);
   assert.match(html, /jp-dialog__hook[^>]*>בקופסה אין מטען, כיסוי או מגן מסך · חוסכים עד 212 ₪</);
   const own = renderPacks({ product: phone({ edit: (data) => (data.hook = "בקופסה אין מטען") }) });
   assert.match(own, /jp-dialog__hook[^>]*>בקופסה אין מטען · חוסכים עד 212 ₪</);
@@ -60,33 +67,31 @@ test("the header: the fit once, the hook from the JSON (or the box line by defau
   assert.match(byDefault, /jp-dialog__hook[^>]*>בקופסה אין מטען, כיסוי או מגן מסך · חוסכים עד 212 ₪</);
   // The confirmation is printed hidden; the script shows it after the phone's add.
   assert.match(html, /<p class="jp-dialog__added" data-jp-confirm hidden>[\s\S]*iPhone 17 נוסף לעגלה/);
-  assert.doesNotMatch(html, /פריטים<\/span>/);
+  // The pictures are illustrations: said once, at the bottom.
+  assert.match(html, /<p class="jp-dialog__footnote">התמונות להמחשה<\/p>/);
 });
 
-test("the four lines: the JSON's label, the step ups marked against the cheapest pack; full names behind the toggle", () => {
+test("the four lines: the JSON's label, with the store's full name in its title; no ״שדרוג״", () => {
   const html = renderPacks();
   assert.deepEqual(lines(html, "joy"), ["כיסוי שקוף GripCase", "זכוכית מגן PureGear", "מגן מצלמה Essentials", "מטען Apple 20W"]);
-  assert.deepEqual(lines(html, "pure"), ["↑ כיסוי PureGear עם MagSafe", "↑ זכוכית מלאה PureGear", "מגן מצלמה Essentials", "↑ מטען מהיר Apple 40W"]);
-  assert.deepEqual(lines(html, "premium"), ["↑ כיסוי OtterBox שקוף עמיד לנפילות", "↑ זכוכית מלאה PureGear", "מגן מצלמה Essentials", "↑ מטען מהיר Apple 40W"]);
-  assert.match(card(html, "pure"), /<span class="jp-check__up">שדרוג<\/span>/);
-  // The JSON can say otherwise, both ways.
-  const told = renderPacks({ product: phone({ edit: (data) => { data.packs[1].items[1].upgrade = false; data.packs[0].items[0].upgrade = true; } }) });
-  assert.deepEqual(lines(told, "pure").map((l) => l.startsWith("↑")), [true, false, false, true]);
-  assert.deepEqual(lines(told, "joy").map((l) => l.startsWith("↑")), [true, false, false, false]);
+  assert.deepEqual(lines(html, "pure"), ["כיסוי PureGear עם MagSafe", "זכוכית מלאה PureGear", "מגן מצלמה Essentials", "מטען מהיר Apple 40W"]);
+  assert.deepEqual(lines(html, "premium"), ["כיסוי OtterBox שקוף עמיד לנפילות", "זכוכית מלאה PureGear", "מגן מצלמה Essentials", "מטען מהיר Apple 40W"]);
+  assert.doesNotMatch(html, /שדרוג|jp-check__up/);
   assert.match(card(html, "pure"), /title="כיסוי לאייפון 17 תומך MagSafe עם במפרים PureGear Hard Shell"/);
-  assert.match(card(html, "pure"), /<summary class="jp-card__details-toggle">מה בדיוק בחבילה<\/summary>/);
-  assert.match(card(html, "pure"), /jp-full__title">מטען קיר Apple Dynamic Power Adapter 40-60W USB-C – יבוא מקביל&lrm;<\/span>\s*<span class="jp-full__price" dir="ltr">177 ₪/);
+  assert.match(card(html, "pure"), /<ul class="jp-card__lines" role="list" aria-label="הפריטים ב Pure Pack">/);
   // Only the four lines carry the variants (the payload reads them).
   assert.equal((card(html, "pure").match(/data-jp-variant=/g) || []).length, 4);
   const noLabels = renderPacks({ product: phone({ edit: (data) => data.packs.forEach((p) => p.items.forEach((i) => delete i.label)) }) });
-  assert.deepEqual(lines(noLabels, "pure").map((l) => l.replace("↑ ", "")), ["כיסוי PureGear", "מגן מסך PureGear", "מגן מצלמה Essentials", "מטען Apple"]);
+  assert.deepEqual(lines(noLabels, "pure"), ["כיסוי PureGear", "מגן מסך PureGear", "מגן מצלמה Essentials", "מטען Apple"]);
 });
 
-test("on a phone each row opens with its own button; the highlighted row starts open only in the script", () => {
-  const html = renderPacks();
-  assert.match(card(html, "pure"), /<button type="button" class="jp-card__toggle" aria-expanded="false" aria-controls="JoyPack-main-pure-more" data-jp-toggle>/);
-  assert.match(card(html, "pure"), /<div class="jp-card__more" id="JoyPack-main-pure-more">/);
-  assert.doesNotMatch(html, /is-open/);
+test("no clutter: no toggles, item photos, collage, details, chips or outline buttons; the same row at every width", () => {
+  const html = renderPacks({ product: phone({ images: (v) => `https://cdn.shopify.com/${v.barcode}.jpg` }) });
+  assert.doesNotMatch(html, /jp-card__toggle|data-jp-toggle|jp-card__more|jp-shots|jp-shot|jp-full|<details|מה בדיוק בחבילה|jp-dialog__fits|button--outline|jp-card__save|is-open/);
+  // The item photos are only checked (no photo, no pack), never printed.
+  assert.doesNotMatch(html, /cdn\.shopify\.com\/\d+\.jpg/);
+  // No success screen markup: after a pack the cart itself shows (assets/joy-packs.js).
+  assert.doesNotMatch(html, /jp-success|data-jp-success|data-view=/);
 });
 
 test("the highlighted pack goes in the middle whatever its place in the list", () => {
@@ -119,31 +124,51 @@ test("a pack that saves less than a shekel is not shown; ids may be gids", () =>
   for (const price of [306, 350]) {
     assert.deepEqual(cards(renderPacks({ product: phone({ edit: (data) => (data.packs[0].price = price) }) })), ["premium", "pure"]);
   }
-  assert.match(head(renderPacks({ product: phone({ edit: (data) => (data.packs[0].price = 305) }) }), "joy"), /חוסכים 1 ₪/);
+  const oneShekel = renderPacks({ product: phone({ edit: (data) => (data.packs[0].price = 305) }) });
+  assert.deepEqual(cards(oneShekel), ["premium", "pure", "joy"]);
   const gid = renderPacks({ product: phone({ edit: (data) => data.packs.forEach((p) => p.items.forEach((i) => (i.variant = `gid://shopify/ProductVariant/${i.variant}`))) }) });
   assert.deepEqual(cards(gid), ["premium", "pure", "joy"]);
 });
 
-test("the card's picture is its own items' photos: the case large, the others beside it; never a drawn pack picture", () => {
-  const product = phone({ images: (v) => `https://cdn.shopify.com/${v.barcode}.jpg`, edit: (data) => (data.packs[1].image = "pure-pack.webp") });
-  const html = renderPacks({ product, images: { "pure-pack.webp": { src: "https://cdn/pure-pack.webp" } } });
-  assert.doesNotMatch(html, /pure-pack|התמונות להמחשה|jp-dialog__footnote/);
-  const shots = (key) => [...head(html, key).matchAll(/<span class="jp-shot( jp-shot--main)?" title="([^"]+)"/g)].map((m) => (m[1] ? "MAIN " : "") + m[2]);
-  assert.deepEqual(shots("premium"), [
-    "MAIN כיסוי OtterBox React ל-iPhone 17 / שקוף",
-    "מגן מסך זכוכית מלא PureGear ל-iPhone 16/17/18 Pro/17",
-    "מגן עדשות מצלמה זכוכית ל-iPhone 17 Essentials",
-    "מטען קיר Apple Dynamic Power Adapter 40-60W USB-C – יבוא מקביל",
-  ]);
-  assert.match(head(html, "pure"), /jp-shots jp-shots--blue/);
-  assert.match(head(html, "premium"), /jp-shots jp-shots--slate/);
-  assert.match(head(html, "joy"), /jp-shots jp-shots--mint/);
-  // The phone row's thumbnail is the case's own photo.
-  const row = card(html, "joy").split("data-jp-toggle")[1];
-  assert.match(row, /jp-card__media jp-card__media--thumb"><span class="jp-shots jp-shots--thumb jp-shots--mint"><img class="jp-shots__plate"[^>]*><span class="jp-shot jp-shot--main" title="כיסוי שקוף GripCase ל-iPhone 17"/);
-  // A pack without a case: its first item leads.
-  const noCase = renderPacks({ product: phone({ edit: (data) => data.packs[0].items.forEach((i) => i.role === "case" && (i.role = "other")) }) });
-  assert.match(head(noCase, "joy"), /class="jp-shot jp-shot--main" title="כיסוי שקוף GripCase ל-iPhone 17"/);
+test("the promo picture follows the phone's maker and the pack: iPhone's or Galaxy's, 887w and 1774w; another maker gets the tinted row", () => {
+  const html = renderPacks();
+  for (const key of ["joy", "pure", "premium"]) {
+    assert.deepEqual(art(html, key), [
+      `/assets/joy-packs-promo-iphone-${key}-887.webp`,
+      `/assets/joy-packs-promo-iphone-${key}-887.webp 887w, /assets/joy-packs-promo-iphone-${key}-1774.webp 1774w`,
+    ]);
+    assert.match(card(html, key), new RegExp(`^ jp-card--${key}`));
+  }
+  assert.match(card(html, "pure"), /width="1774"\s+height="887"\s+alt=""\s+loading="lazy"/);
+  const galaxy = renderPacks({ product: phone({ model: "Galaxy S26" }) });
+  assert.equal(art(galaxy, "pure")[0], "/assets/joy-packs-promo-galaxy-pure-887.webp");
+  assert.doesNotMatch(galaxy, /promo-iphone/);
+  // "Galaxy" in the title is enough when the vendor is off.
+  const offVendor = phone({ model: "Galaxy S26" });
+  offVendor.vendor = "JOY Mobile";
+  assert.equal(art(renderPacks({ product: offVendor }), "joy")[0], "/assets/joy-packs-promo-galaxy-joy-887.webp");
+  // Another maker: no picture, the row on its tone, the name as text.
+  const other = phone();
+  other.vendor = "Xiaomi";
+  other.title = "Xiaomi 17 Pro 512GB";
+  const xiaomi = renderPacks({ product: other });
+  assert.doesNotMatch(xiaomi, /jp-card__art|joy-packs-promo|jp-card__logo/);
+  assert.match(card(xiaomi, "pure"), /jp-card--pure jp-card--best jp-card--plain/);
+  assert.match(card(xiaomi, "pure"), /<h3 class="jp-card__name" id="JoyPack-main-pure-name">Pure Pack<\/h3>/);
+  // A key that is none of joy / pure / premium: the highlighted pack is Pure's picture, the priciest Premium's, the rest Joy's.
+  const renamed = renderPacks({ product: phone({ edit: (data) => data.packs.forEach((p, i) => (p.key = `pack-${i}`)) }) });
+  assert.deepEqual(["pack-0", "pack-1", "pack-2"].map((k) => art(renamed, k)[0].match(/iphone-(\w+)-887/)[1]), ["joy", "pure", "premium"]);
+  // A drawn picture the JSON may name is never used: the theme's pictures only.
+  const told = renderPacks({ product: phone({ edit: (data) => (data.packs[1].image = "pure-pack.webp") }), images: { "pure-pack.webp": { src: "https://cdn/pure-pack.webp" } } });
+  assert.doesNotMatch(told, /pure-pack\.webp/);
+});
+
+test("JOY's mark on every picture: the green logo on Joy's light ground, the white one on Pure and Premium, decorative", () => {
+  const html = renderPacks();
+  assert.equal(logo(html, "joy"), "/assets/logo-joy.png");
+  assert.equal(logo(html, "pure"), "/assets/logo-joy-light.png");
+  assert.equal(logo(html, "premium"), "/assets/logo-joy-light.png");
+  assert.equal((html.match(/class="jp-card__logo"/g) || []).length, 3);
 });
 
 // What a label may say about its item, checked against the item's own title: a wattage, MagSafe, magnets, a cable, a
@@ -183,17 +208,17 @@ test("every label of every pilot phone is true of its exact variant", () => {
   assert.deepEqual(labelLies("מטען 20W", "ראש מטען בית בהספק 20 וואט Essentials"), []);
 });
 
-test("per phone: the 'שדרוג' marks only items that differ from that phone's Joy item, and the Galaxy charger reads 35W", () => {
+test("per phone: the lines are true of that phone's items (Galaxy: ״עם מגנטים״, ״35W עם כבל״)", () => {
   const lineSets = (model) => {
     const html = renderPacks({ product: phone({ model }) });
     return Object.fromEntries(["premium", "pure", "joy"].map((k) => [k, lines(html, k)]));
   };
   const s26 = lineSets("Galaxy S26");
-  assert.deepEqual(s26.pure, ["כיסוי PureGear עם מגנטים", "↑ זכוכית מלאה PureGear", "מגן מצלמה Essentials", "↑ מטען מהיר 35W עם כבל"]);
+  assert.deepEqual(s26.pure, ["כיסוי PureGear עם מגנטים", "זכוכית מלאה PureGear", "מגן מצלמה Essentials", "מטען מהיר 35W עם כבל"]);
   assert.deepEqual(s26.joy, ["כיסוי PureGear עם מגנטים", "זכוכית מגן Essentials", "מגן מצלמה Essentials", "מטען Essentials 20W"]);
-  assert.deepEqual(s26.premium[0], "↑ כיסוי OtterBox שחור עמיד לנפילות");
+  assert.deepEqual(s26.premium[0], "כיסוי OtterBox שחור עמיד לנפילות");
   const pro = lineSets("iPhone 17 Pro");
-  assert.deepEqual(pro.premium, ["↑ כיסוי OtterBox שקוף עמיד לנפילות", "↑ זכוכית מלאה PureGear", "מגן מצלמה Essentials SafeSnap", "↑ מטען מהיר Apple 40W"]);
+  assert.deepEqual(pro.premium, ["כיסוי OtterBox שקוף עמיד לנפילות", "זכוכית מלאה PureGear", "מגן מצלמה Essentials SafeSnap", "מטען מהיר Apple 40W"]);
   // The national store has the Galaxy S26 Ultra OtterBox (Eilat has none today): all three packs.
   assert.deepEqual(cards(renderPacks({ product: phone({ model: "Galaxy S26 Ultra" }) })), ["premium", "pure", "joy"]);
 });
@@ -225,14 +250,8 @@ test("mode from the banner, and a pack of this phone already in the cart", () =>
   assert.match(renderPacks({ product }), /data-mode="solo"/);
 });
 
-test("the success view is printed hidden, with the cart link", () => {
+test("after a pack the dialog announces it (no success screen)", () => {
   const html = renderPacks();
-  assert.match(html, /<div class="jp-success" data-jp-success hidden>/);
-  assert.match(html, /<a class="button button--accent jp-success__cart" href="\/cart" data-jp-to-cart>לעגלה<\/a>/);
-  // After "קנייה עכשיו" the script swaps in these (assets/joy-packs.js setExit).
-  assert.match(html, /data-exit-checkout="המשך לתשלום"/);
-  assert.match(html, /data-to-checkout="לתשלום"/);
-  assert.match(html, /data-jp-continue>המשך קנייה</);
   assert.match(html, /data-added="@pack@ נוסף לעגלה"/);
 });
 
@@ -245,8 +264,8 @@ test("an Eilat style hardware check would see every variant (the shared snippet;
 
 test("customer text has no dashes", () => {
   const html = renderPacks({ settings: { packs_banner_desktop: { src: "x", width: 2172, height: 724 } } });
-  // The full product names (behind "מה בדיוק בחבילה" and in title="…") are the store's own titles.
-  const ours = html.replace(/<span class="jp-full__title">[^<]*<\/span>/g, "").replace(/ title="[^"]*"/g, "").replace(/<[^>]+>/g, " ");
+  // The full product names (in title="…") are the store's own titles.
+  const ours = html.replace(/ title="[^"]*"/g, "").replace(/<[^>]+>/g, " ");
   assert.doesNotMatch(ours, /[-–—־]/);
 });
 
@@ -309,20 +328,9 @@ test("state: a need covered by this phone's group tag on a line whose title does
   assert.deepEqual(state(product, [phoneLine(product), untagged]).missing, ["case", "screen", "lens", "charger"]);
 });
 
-test("the stages behind the photos: the theme's own per tone, a theme setting over it, the pack's background over both", () => {
-  const plateOf = (html, key) => head(html, key).match(/<img class="jp-shots__plate" src="([^"]+)" alt="" loading="lazy" decoding="async" width="(\d+)" height="(\d+)">/)?.slice(1);
-  const html = renderPacks();
-  assert.deepEqual(plateOf(html, "pure"), ["/assets/joy-packs-bg-pure-800.webp", "800", "501"]);
-  assert.deepEqual(plateOf(html, "premium"), ["/assets/joy-packs-bg-premium-800.webp", "800", "501"]);
-  assert.deepEqual(plateOf(html, "joy"), ["/assets/joy-packs-bg-joy-800.webp", "800", "501"]);
-  // The row thumbnail stands on the same stage, under the case's tile.
-  assert.match(card(html, "pure").split("data-jp-toggle")[1], /jp-shots jp-shots--thumb jp-shots--blue"><img class="jp-shots__plate" src="\/assets\/joy-packs-bg-pure-800.webp"[^>]*><span class="jp-shot jp-shot--main"/);
-  const plate = (name) => ({ src: `https://cdn/${name}`, width: 1600, height: 1000 });
-  const set = renderPacks({ settings: { packs_plate_best: plate("bg-pure.webp") } });
-  assert.deepEqual(plateOf(set, "pure"), ["https://cdn/bg-pure.webp", "800", "500"]);
-  assert.deepEqual(plateOf(set, "joy"), ["/assets/joy-packs-bg-joy-800.webp", "800", "501"]);
-  const own = renderPacks({ product: phone({ edit: (data) => (data.packs[1].background = "https://cdn.shopify.com/own.webp") }) });
-  assert.equal(plateOf(own, "pure")[0], "https://cdn.shopify.com/own.webp");
+test("the theme's old stages and item tiles are gone, settings included", () => {
+  const html = renderPacks({ settings: { packs_plate_best: { src: "https://cdn/bg-pure.webp", width: 1600, height: 1000 } } });
+  assert.doesNotMatch(html, /joy-packs-bg-|bg-pure\.webp|jp-shots__plate/);
 });
 
 test("the banner follows the phone's maker: Apple's on an iPhone, Samsung's on a Galaxy, the text banner otherwise", () => {

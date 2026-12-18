@@ -6,24 +6,28 @@
 
   Data, both written by the dashboard:
   - custom.joy_packs (json): { "version": 1, "hook", "packs": [ { "key", "name", "price", "highlight", "badge",
-    "items": [ { "variant", "role", "label", "upgrade" } ] } ] }. price is in shekels; variant is a variant id (or its
-    gid); label is the item's short line, true of that exact variant ("כיסוי PureGear עם MagSafe"; without one, the
-    role's word and the brand); upgrade marks the line "שדרוג" (without it: an item of a pricier pack that differs from the
-    cheapest pack's item of the same role). hook replaces the line under the heading (true of the model; "" drops it).
+    "items": [ { "variant", "role", "label" } ] } ] }. price is in shekels; variant is a variant id (or its gid); label
+    is the item's short line, true of that exact variant ("כיסוי PureGear עם MagSafe"; without one, the role's word and
+    the brand). hook replaces the line under the heading (true of the model; "" drops it).
   - custom.joy_pack_variants (list.variant_reference): every variant the packs use. The JSON only points at them,
-    so the full name, photo, price and availability always come from Shopify.
+    so the full name, price and availability always come from Shopify.
 
-  A pack is shown only when every item resolves to an available variant of a published product with a photo, and it saves at least
-  a shekel. The card's picture is a composition of its items' own photos (the case large), never a drawn pack picture:
-  what is shown is exactly what is in the box (README). Prices: the pack price, "בנפרד X ₪" (the items' current prices, to the nearest shekel; a new pack has no
-  previous price, so nothing is struck out) and "חוסכים Y ₪" (X minus the pack price, to the nearest shekel). No pack
-  shown: nothing is printed. The theme setting "חבילות אביזרים בדף המוצר" (settings.packs_enabled) has to be on: the
-  cart charges the pack price only once its discount exists (README), so the setting stays off until then.
+  A pack is shown only when every item resolves to an available variant of a published product with a photo, and it
+  saves at least a shekel. Prices: "219 ₪ בלבד" and "בנפרד 399 ₪" (the items' current prices, to the nearest shekel;
+  a new pack has no previous price, so nothing is struck out). No pack shown: nothing is printed. The theme setting
+  "חבילות אביזרים בדף המוצר" (settings.packs_enabled) has to be on: the cart charges the pack price only once its
+  discount exists (README), so the setting stays off until then.
+
+  Each pack is a promo banner, the same on a computer and a phone: the owner's picture for the pack and the phone's
+  maker (assets/joy-packs-promo-{iphone|galaxy}-{joy|pure|premium}-*.webp, 2:1, the products on the left and the
+  pack's name drawn at the top right) with the four lines, the price and "הוספה לסל" over its empty right side. Any
+  other maker: the same row on a tinted ground, with the pack's name as text. The pictures are illustrations
+  ("התמונות להמחשה"); the lines name the exact items.
 
   Order: from the priciest to the cheapest, with the highlighted pack (highlight: true; Pure) in the middle of three,
-  raised, with its ribbon ("הכי משתלם" by default). Nothing is chosen in advance: every pack has its own add button
-  with its price, and "המשך בלי חבילה" is as clear. Each added line carries _joy_pack (the key), _joy_pack_name and
-  _joy_pack_of (this product's id), which the cart shows as a chip and the discount reads (assets/joy-packs.js).
+  with its ribbon ("הכי משתלם" by default). Nothing is chosen in advance: every pack has its own button, and "המשך בלי
+  חבילה" is always there. Each added line carries _joy_pack (the key), _joy_pack_name and _joy_pack_of (this
+  product's id), which the cart shows as a chip and the discount reads (assets/joy-packs.js).
 
   The banner is the designed image of theme settings "חבילות אביזרים" (packs_banner_desktop, packs_banner_mobile),
   or a text banner when no image is set.
@@ -59,27 +63,29 @@
     assign jp_best_saving = 0
     assign jp_has_best = false
     assign jp_group = 'JoyPack-' | append: uid
-    assign jp_add_word = 'products.packs.add_word' | t
-    assign jp_upgrade_word = 'products.packs.upgrade' | t
+    assign jp_add_text = 'products.packs.add_to_cart' | t
+    assign jp_only = 'products.packs.only' | t
 
-    # The cheapest pack's items by role ("case:123,"): a pricier pack's item that differs from it is an upgrade.
-    assign jp_base_price = 0
+    # The phone's maker picks the promo pictures and the banner: Samsung (the vendor, or "Galaxy" in the title) or
+    # Apple (the vendor, or "iPhone"). A picture never shows the other brand's products. Any other maker: no picture.
+    assign jp_vendor = product.vendor | downcase
+    assign jp_title_dc = product.title | downcase
+    assign jp_brand = ''
+    assign jp_art_brand = ''
+    if jp_vendor contains 'samsung' or jp_title_dc contains 'galaxy'
+      assign jp_brand = 'samsung'
+      assign jp_art_brand = 'galaxy'
+    elsif jp_vendor contains 'apple' or jp_title_dc contains 'iphone'
+      assign jp_brand = 'apple'
+      assign jp_art_brand = 'iphone'
+    endif
+
+    # The priciest pack (its picture, when its key is none of joy / pure / premium).
     assign jp_max_price = 0
-    assign jp_base_map = ','
     for jp_pack in jp_data.packs limit: 4
       assign jp_pp = jp_pack.price | times: 100 | round
       if jp_pp > jp_max_price
         assign jp_max_price = jp_pp
-      endif
-      if jp_pp > 0
-        if jp_base_price == 0 or jp_pp < jp_base_price
-          assign jp_base_price = jp_pp
-          assign jp_base_map = ','
-          for jp_item in jp_pack.items
-            assign jp_bv = jp_item.variant | append: '' | split: '/' | last | strip
-            assign jp_base_map = jp_base_map | append: jp_item.role | append: ':' | append: jp_bv | append: ','
-          endfor
-        endif
       endif
     endfor
   -%}
@@ -95,9 +101,6 @@
       assign jp_found = 0
       assign jp_missing = false
       assign jp_checks_html = ''
-      assign jp_full_html = ''
-      assign jp_case_html = ''
-      assign jp_small_html = ''
       assign jp_spans = ''
       assign jp_card_id = jp_group | append: '-' | append: jp_key
     -%}
@@ -128,7 +131,6 @@
         unless jp_v.product.has_only_default_variant
           assign jp_title = jp_title | append: ' / ' | append: jp_v.title
         endunless
-        assign jp_image = jp_v.featured_media.preview_image | default: jp_v.featured_image | default: jp_v.product.featured_media.preview_image
         assign jp_role = jp_item.role | append: ''
         case jp_role
           when 'case'
@@ -148,61 +150,22 @@
         # The short line: the JSON's label, else the role's word and the brand, else the full name.
         assign jp_label = jp_item.label | append: '' | strip
         if jp_label == blank and jp_word != blank
-          assign jp_brand = jp_v.product.vendor | append: '' | strip
+          assign jp_item_brand = jp_v.product.vendor | append: '' | strip
           assign jp_label = jp_word
-          if jp_brand != blank
-            assign jp_label = jp_word | append: ' ' | append: jp_brand
+          if jp_item_brand != blank
+            assign jp_label = jp_word | append: ' ' | append: jp_item_brand
           endif
         endif
         if jp_label == blank
           assign jp_label = jp_title
-        endif
-
-        # "שדרוג": the JSON says so, or the item differs from the cheapest pack's item of the same role.
-        assign jp_upgrade = false
-        if jp_item.upgrade == true
-          assign jp_upgrade = true
-        elsif jp_item.upgrade == nil and jp_price > jp_base_price and jp_role != blank
-          assign jp_role_key = ',' | append: jp_role | append: ':'
-          assign jp_item_key = jp_role_key | append: jp_want | append: ','
-          if jp_base_map contains jp_role_key
-            unless jp_base_map contains jp_item_key
-              assign jp_upgrade = true
-            endunless
-          endif
         endif
       -%}
       {%- capture jp_spans -%}{{ jp_spans }}{%- render 'eilat-hardware-variant', variant: jp_v -%}{%- endcapture -%}
       {%- capture jp_checks_html -%}
         {{- jp_checks_html -}}
         {%- comment -%} The trailing LRM keeps a line that ends in Latin in place (snippets/product-addons-card). {%- endcomment -%}
-        <li class="jp-check{% if jp_upgrade %} jp-check--up{% endif %}" data-jp-variant="{{ jp_v.id }}" title="{{ jp_title | escape }}">
-          {%- render 'icon', name: 'check', size: 14, class: 'jp-check__icon' -%}
-          <span class="jp-check__text">{{ jp_label | escape }}&lrm;</span>
-          {%- if jp_upgrade -%}<span class="jp-check__up">{{ jp_upgrade_word }}</span>{%- endif -%}
-        </li>
+        <li class="jp-line" data-jp-variant="{{ jp_v.id }}" title="{{ jp_title | escape }}">{{ jp_label | escape }}&lrm;</li>
       {%- endcapture -%}
-      {%- capture jp_full_html -%}
-        {{- jp_full_html -}}
-        <li class="jp-full__item">
-          <span class="jp-full__title">{{ jp_title | escape }}&lrm;</span>
-          <span class="jp-full__price" dir="ltr">{{ jp_v.price | money_without_trailing_zeros }}</span>
-        </li>
-      {%- endcapture -%}
-      {%- comment -%}
-        The card's picture is the items' own photos (the variant's, else the product's): the case large, the others
-        small. Never a drawn pack picture: what is shown is exactly what is in the box.
-      {%- endcomment -%}
-      {%- if jp_role == 'case' and jp_case_html == blank -%}
-        {%- capture jp_case_html -%}
-          <span class="jp-shot jp-shot--main" title="{{ jp_title | escape }}">{%- render 'image', image: jp_image, widths: '160,320,480', sizes: '(min-width: 768px) 160px, 120px', decorative: true, class: 'jp-shot__img' -%}</span>
-        {%- endcapture -%}
-      {%- elsif jp_found <= 6 -%}
-        {%- capture jp_small_html -%}
-          {{- jp_small_html -}}
-          <span class="jp-shot" title="{{ jp_title | escape }}">{%- render 'image', image: jp_image, widths: '120,240', sizes: '80px', decorative: true, class: 'jp-shot__img' -%}</span>
-        {%- endcapture -%}
-      {%- endif -%}
     {%- endfor -%}
     {%- liquid
       if jp_missing or jp_found < 2 or jp_sum <= jp_price
@@ -214,7 +177,6 @@
       if jp_saving < 100
         continue
       endif
-      assign jp_saving_text = jp_saving | money_without_trailing_zeros
       assign jp_sum_text = jp_sum_shown | money_without_trailing_zeros
       assign jp_price_text = jp_price | money_without_trailing_zeros
 
@@ -231,117 +193,85 @@
         assign jp_badge = 'products.packs.badge_best' | t
       endif
 
-      # The picture's tone: the highlighted pack blue (as its card), the priciest slate, the others mint.
-      assign jp_tone = 'mint'
-      if jp_best
-        assign jp_tone = 'blue'
-      elsif jp_price == jp_max_price
-        assign jp_tone = 'slate'
-      endif
-      # The stage behind the photos, an empty studio set (the products on it are the real photos): the pack's own
-      # "background" (a file in the store's Files, or an https URL), else the theme setting for its tone, else the theme's
-      # own stage for that tone (assets/joy-packs-bg-*). The CSS tint shows while it loads.
-      case jp_tone
-        when 'blue'
-          assign jp_plate = settings.packs_plate_best
-          assign jp_plate_asset = 'joy-packs-bg-pure-800.webp'
-        when 'slate'
-          assign jp_plate = settings.packs_plate_top
-          assign jp_plate_asset = 'joy-packs-bg-premium-800.webp'
+      # The picture and its colours: the pack's key when it is joy, pure or premium; otherwise the highlighted pack is
+      # Pure's, the priciest Premium's and the rest Joy's. Joy's ground is light grey (dark text), Pure's blue and
+      # Premium's navy (white text).
+      case jp_key
+        when 'joy', 'pure', 'premium'
+          assign jp_tone = jp_key
         else
-          assign jp_plate = settings.packs_plate_base
-          assign jp_plate_asset = 'joy-packs-bg-joy-800.webp'
-      endcase
-      assign jp_plate_src = ''
-      assign jp_plate_w = 800
-      assign jp_plate_h = 501
-      assign jp_bg = jp_pack.background | append: '' | strip
-      if jp_bg != blank
-        assign jp_bg_head = jp_bg | slice: 0, 8
-        if jp_bg_head == 'https://'
-          assign jp_plate_src = jp_bg
-        else
-          assign jp_bg_file = jp_bg | remove_first: 'shopify://shop_images/'
-          assign jp_bg_obj = images[jp_bg_file]
-          if jp_bg_obj != blank
-            assign jp_plate = jp_bg_obj
+          if jp_best
+            assign jp_tone = 'pure'
+          elsif jp_price == jp_max_price
+            assign jp_tone = 'premium'
+          else
+            assign jp_tone = 'joy'
           endif
-        endif
+      endcase
+      assign jp_art = ''
+      if jp_art_brand != blank
+        assign jp_art = 'joy-packs-promo-' | append: jp_art_brand | append: '-' | append: jp_tone
       endif
-      if jp_plate_src == blank
-        if jp_plate != blank
-          assign jp_plate_src = jp_plate | image_url: width: 800
-          assign jp_plate_h = 800 | times: jp_plate.height | divided_by: jp_plate.width
-        else
-          assign jp_plate_src = jp_plate_asset | asset_url
-        endif
-      endif
-      capture jp_plate_html
-        echo '<img class="jp-shots__plate" src="' | append: jp_plate_src | append: '" alt="" loading="lazy" decoding="async" width="' | append: jp_plate_w | append: '" height="' | append: jp_plate_h | append: '">'
-      endcapture
-      # No case in the pack: its first item leads the picture.
-      if jp_case_html == blank
-        assign jp_case_html = jp_small_html | split: '</span>' | first | append: '</span>'
-        assign jp_small_html = jp_small_html | remove_first: jp_case_html
-        assign jp_case_html = jp_case_html | replace_first: 'class="jp-shot"', 'class="jp-shot jp-shot--main"'
-      endif
+      assign jp_add_label = 'products.packs.add_label' | t: pack: jp_name, price: jp_price_text
       assign jp_count = jp_count | plus: 1
       if jp_min_price == 0 or jp_price < jp_min_price
         assign jp_min_price = jp_price
       endif
     -%}
-    {%- capture jp_media -%}
-      <span class="jp-shots jp-shots--{{ jp_tone }}">{{ jp_plate_html }}{{ jp_case_html }}<span class="jp-shots__rest">{{ jp_small_html }}</span></span>
-    {%- endcapture -%}
-    {%- capture jp_prices -%}
-      <span class="jp-card__price" dir="ltr">{{ jp_price_text }}</span>
-      <span class="jp-card__apart">{{ 'products.packs.separately' | t: amount: jp_sum_text }}</span>
-    {%- endcapture -%}
     {%- capture jp_card -%}
       <li
-        class="jp-card{% if jp_best %} jp-card--best{% endif %}"
+        class="jp-card jp-card--{{ jp_tone }}{% if jp_best %} jp-card--best{% endif %}{% if jp_art == blank %} jp-card--plain{% endif %}"
         id="{{ jp_card_id }}"
         data-jp-pack="{{ jp_key }}"
         data-jp-name="{{ jp_name | escape }}"
         data-jp-price="{{ jp_price }}"
         data-rec-item="{{ jp_key }}"
         {% if jp_best %}data-jp-best{% endif %}
+        aria-labelledby="{{ jp_card_id }}-name"
       >
+        {%- if jp_art != blank -%}
+          {%- comment -%}
+            The pack's promo picture: 887 or 1774 wide (a row is 2:1, at most ~35rem wide). Lazy, as the dialog is
+            closed on load; assets/joy-packs.js asks for them once the page is idle, so they are there when it opens.
+          {%- endcomment -%}
+          <img
+            class="jp-card__art"
+            src="{{ jp_art | append: '-887.webp' | asset_url }}"
+            srcset="{{ jp_art | append: '-887.webp' | asset_url }} 887w, {{ jp_art | append: '-1774.webp' | asset_url }} 1774w"
+            sizes="(min-width: 768px) 35rem, 94vw"
+            width="1774"
+            height="887"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          >
+          {%- comment -%}
+            JOY's own mark in the picture's bottom corner on the products' side, as an official retailer's offer: the theme's
+            logo (the green one on Joy's light ground, the white one on Pure's blue and Premium's navy). Decorative: the
+            dialog already says whose packs these are.
+          {%- endcomment -%}
+          {%- liquid
+            if jp_tone == 'joy'
+              assign jp_logo = 'logo-joy.png'
+            else
+              assign jp_logo = 'logo-joy-light.png'
+            endif
+          -%}
+          <img class="jp-card__logo" src="{{ jp_logo | asset_url }}" alt="" aria-hidden="true" width="871" height="249" loading="lazy" decoding="async">
+        {%- endif -%}
         {%- if jp_badge != blank -%}
           <span class="jp-card__badge">{{ jp_badge | escape }}</span>
         {%- endif -%}
-        {%- comment -%}
-          The card's head twice: as it stands on a computer (every card open), and as the button that opens the row on
-          a phone. Only one is displayed at a width (display: none takes the other out of the accessibility tree).
-        {%- endcomment -%}
-        <div class="jp-card__head">
-          <span class="jp-card__media">{{ jp_media }}</span>
-          <h3 class="jp-card__name" id="{{ jp_card_id }}-name">{{ jp_name | escape }}</h3>
-          <p class="jp-card__prices">{{ jp_prices }}</p>
-          <p class="jp-card__save">{{ 'products.packs.saving' | t: amount: jp_saving_text }}</p>
-        </div>
-        <button type="button" class="jp-card__toggle" aria-expanded="false" aria-controls="{{ jp_card_id }}-more" data-jp-toggle>
-          <span class="jp-card__media jp-card__media--thumb"><span class="jp-shots jp-shots--thumb jp-shots--{{ jp_tone }}">{{ jp_plate_html }}{{ jp_case_html }}</span></span>
-          <span class="jp-card__name">{{ jp_name | escape }}</span>
-          {%- render 'icon', name: 'chevron-down', size: 18, class: 'jp-card__chevron' -%}
-          <span class="jp-card__prices">{{ jp_prices }}</span>
-          <span class="jp-card__save">{{ 'products.packs.saving' | t: amount: jp_saving_text }}</span>
-        </button>
-        <div class="jp-card__more" id="{{ jp_card_id }}-more">
-          {%- comment -%} On a phone, the open row shows the pack's picture large (hidden on a computer: the head has it). {%- endcomment -%}
-          <span class="jp-card__media jp-card__media--wide">{{ jp_media }}</span>
-          <ul class="jp-card__checks" role="list" aria-label="{{ 'products.packs.items_label' | t: pack: jp_name | escape }}">
+        <div class="jp-card__body">
+          {%- comment -%} The name is drawn in the picture: here for screen readers (and as text when there is no picture). {%- endcomment -%}
+          <h3 class="jp-card__name{% if jp_art != blank %} visually-hidden{% endif %}" id="{{ jp_card_id }}-name">{{ jp_name | escape }}</h3>
+          <ul class="jp-card__lines" role="list" aria-label="{{ 'products.packs.items_label' | t: pack: jp_name | escape }}">
             {{- jp_checks_html -}}
           </ul>
-          <details class="jp-card__details">
-            <summary class="jp-card__details-toggle">{{ 'products.packs.details' | t }}</summary>
-            <ul class="jp-full" role="list">{{ jp_full_html }}</ul>
-          </details>
+          <p class="jp-card__price"><span class="jp-card__amount" dir="ltr">{{ jp_price_text }}</span> <span class="jp-card__only">{{ jp_only }}</span></p>
+          <p class="jp-card__apart">{{ 'products.packs.separately' | t: amount: jp_sum_text }}</p>
+          <button type="button" class="jp-card__add" aria-label="{{ jp_add_label | escape }}" data-jp-add>{{ jp_add_text }}</button>
         </div>
-        <button type="button" class="button {% if jp_best %}button--accent{% else %}button--outline{% endif %} jp-card__add" data-jp-add>
-          {%- comment -%} One child: .button is a flex box with a gap, which would widen the spaces between the words. {%- endcomment -%}
-          <span>{{ jp_add_word }}<span class="visually-hidden"> {{ jp_name | escape }}</span> {{ 'products.packs.add_price' | t: price: jp_price_text }}</span>
-        </button>
         {{ jp_spans }}
       </li>
     {%- endcapture -%}
@@ -389,10 +319,8 @@
       assign jp_model = jp_model | strip
       if jp_model == blank
         assign jp_title = 'products.packs.title_generic' | t
-        assign jp_fits = 'products.packs.fits_generic' | t
       else
         assign jp_title = 'products.packs.title' | t: model: jp_model
-        assign jp_fits = 'products.packs.fits' | t: model: jp_model
       endif
       assign jp_device = jp_model | default: product.title
 
@@ -475,7 +403,6 @@
       data-note-with-device="{{ 'products.packs.note_with_device' | t: device: jp_device | escape }}"
       data-note-in-cart="{{ 'products.packs.note_in_cart' | t: device: jp_device | escape }}"
       data-exit-checkout="{{ 'products.packs.exit_checkout' | t | escape }}"
-      data-to-checkout="{{ 'products.packs.to_checkout' | t | escape }}"
     >
       {%- comment -%}
         The banner: the designed image of theme settings "חבילות אביזרים" (images from the store's Files, through
@@ -491,20 +418,13 @@
       {%- endcomment -%}
       {%- unless jp_place == 'popup' -%}
       {%- liquid
-        assign jp_vendor = product.vendor | downcase
-        assign jp_title_dc = product.title | downcase
-        assign jp_brand = ''
         assign jp_banner = ''
-        assign jp_banner_mobile = ''
-        if jp_vendor contains 'samsung' or jp_title_dc contains 'galaxy'
-          assign jp_brand = 'samsung'
-          assign jp_banner = settings.packs_banner_samsung_desktop
-          assign jp_banner_mobile = settings.packs_banner_samsung_mobile
-        elsif jp_vendor contains 'apple' or jp_title_dc contains 'iphone'
-          assign jp_brand = 'apple'
-          assign jp_banner = settings.packs_banner_desktop
-          assign jp_banner_mobile = settings.packs_banner_mobile
-        endif
+        case jp_brand
+          when 'samsung'
+            assign jp_banner = settings.packs_banner_samsung_desktop
+          when 'apple'
+            assign jp_banner = settings.packs_banner_desktop
+        endcase
       -%}
       {%- if jp_banner != blank or jp_brand != blank -%}
         <button
@@ -572,17 +492,14 @@
       {%- endif -%}
       {%- endunless -%}
 
-      <dialog class="jp-dialog" id="{{ jp_dialog }}" aria-labelledby="{{ jp_dialog }}-title" aria-describedby="{{ jp_dialog }}-hook" data-view="packs" data-jp-dialog>
+      <dialog class="jp-dialog" id="{{ jp_dialog }}" aria-labelledby="{{ jp_dialog }}-title" aria-describedby="{{ jp_dialog }}-hook" data-jp-dialog>
         <div class="jp-dialog__frame">
           <p class="jp-dialog__added" data-jp-confirm hidden>
             {%- render 'icon', name: 'check', size: 18 -%}
             <span>{{ 'products.packs.device_added' | t: device: jp_device }}</span>
           </p>
           <div class="jp-dialog__head">
-            <div class="jp-dialog__title-row">
-              <h2 class="jp-dialog__title" id="{{ jp_dialog }}-title">{{ 'products.packs.heading' | t }}</h2>
-              <span class="jp-dialog__fits">{%- render 'icon', name: 'shield', size: 16 -%}{{ jp_fits }}</span>
-            </div>
+            <h2 class="jp-dialog__title" id="{{ jp_dialog }}-title">{{ jp_title | escape }}</h2>
             <p class="jp-dialog__hook" id="{{ jp_dialog }}-hook">{{ jp_hook }}</p>
             <button type="button" class="jp-dialog__close" aria-label="{{ 'products.packs.close' | t | escape }}" data-jp-close>
               {%- render 'icon', name: 'close', size: 20 -%}
@@ -596,26 +513,13 @@
           </div>
           <div class="jp-dialog__foot">
             <button type="button" class="jp-dialog__exit" data-jp-exit>{{ 'products.packs.exit' | t }}</button>
-            <p class="jp-dialog__note">
-              <span data-jp-note>
-                {%- case jp_mode -%}
-                  {%- when 'with_device' -%}{{ 'products.packs.note_with_device' | t: device: jp_device }}
-                  {%- when 'in_cart' -%}{{ 'products.packs.note_in_cart' | t: device: jp_device }}
-                {%- endcase -%}
-              </span>
+            <p class="jp-dialog__note" data-jp-note>
+              {%- case jp_mode -%}
+                {%- when 'with_device' -%}{{ 'products.packs.note_with_device' | t: device: jp_device }}
+                {%- when 'in_cart' -%}{{ 'products.packs.note_in_cart' | t: device: jp_device }}
+              {%- endcase -%}
             </p>
-          </div>
-          {%- comment -%} After a pack is added: the same dialog says so, with the cart's total. No second dialog. {%- endcomment -%}
-          <div class="jp-success" data-jp-success hidden>
-            <p class="jp-success__badge" aria-hidden="true">{%- render 'icon', name: 'check', size: 28 -%}</p>
-            <h2 class="jp-success__title" tabindex="-1" data-jp-success-title></h2>
-            <p class="jp-success__total" data-jp-total hidden>
-              {{ 'products.packs.success_total' | t }} <span dir="ltr" data-jp-total-amount></span>
-            </p>
-            <div class="jp-success__actions">
-              <a class="button button--accent jp-success__cart" href="{{ routes.cart_url }}" data-jp-to-cart>{{ 'products.packs.to_cart' | t }}</a>
-              <button type="button" class="button button--outline jp-success__continue" data-jp-continue>{{ 'products.packs.continue' | t }}</button>
-            </div>
+            <p class="jp-dialog__footnote">{{ 'products.packs.images_note' | t }}</p>
           </div>
         </div>
       </dialog>

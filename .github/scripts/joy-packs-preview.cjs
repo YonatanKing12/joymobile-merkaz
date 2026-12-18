@@ -7,7 +7,7 @@
 //
 //   node .github/scripts/joy-packs-preview.cjs <out dir> [images dir]
 //
-// The banners and the stages behind the photos are the theme's own assets. The images dir is only for the owner's other
+// The banners and the packs' promo pictures are the theme's own assets. The images dir is only for the owner's other
 // computer banner (banner-desktop-alt.webp), shot once for comparison through the theme setting that overrides the
 // banner. The item photos load from Shopify's CDN.
 const fs = require("node:fs");
@@ -53,7 +53,7 @@ const settingsData = JSON.parse(read("config/settings_data.json").replace(/^\/\*
 const settings = {
   ...settingsData,
   packs_enabled: true,
-  // The banners and the stages are the theme's own (assets/joy-packs-banner-*, assets/joy-packs-bg-*): no setting here.
+  // The banners and the promo pictures are the theme's own (assets/joy-packs-banner-*, assets/joy-packs-promo-*).
 };
 const cssVars = engine.parseAndRenderSync(read("snippets/css-variables.liquid").replace(/\{%-?\s*doc\s*-?%\}[\s\S]*?\{%-?\s*enddoc\s*-?%\}/, "").replace(/\{%-?\s*style\s*-?%\}/, "<style>").replace(/\{%-?\s*endstyle\s*-?%\}/, "</style>"), { settings }, { globals: { settings } });
 
@@ -154,7 +154,7 @@ const server = http.createServer((req, res) => {
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
   const shots = [];
-  const shoot = async (name, { width, height, url = "/iphone-17.html", open = false, afterAdd = false, addPack, toggle, scroll, buyNow = false }) => {
+  const shoot = async (name, { width, height, url = "/iphone-17.html", open = false, afterAdd = false, scroll, buyNow = false }) => {
     cart = [];
     const pg = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width < 500, hasTouch: width < 500 });
     await pg.goto(base + url, { waitUntil: "networkidle" });
@@ -163,18 +163,10 @@ const server = http.createServer((req, res) => {
       return img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; setTimeout(r, 8000); });
     })));
     await pg.evaluate(() => document.fonts.ready);
-    if (buyNow) {
-      await Promise.all([pg.waitForURL("**/checkout"), pg.click(".product-form__button--checkout")]);
-      await pg.waitForTimeout(300);
-    }
-    if (open || afterAdd) {
-      await pg.click(afterAdd ? ".product-form__button--cart" : "[data-jp-open]");
+    if (open || afterAdd || buyNow) {
+      // "קנייה עכשיו" on a phone with packs: the dialog follows, its way out goes to checkout.
+      await pg.click(buyNow ? ".product-form__button--checkout" : afterAdd ? ".product-form__button--cart" : "[data-jp-open]");
       await pg.waitForSelector("dialog[open]");
-      if (toggle) await pg.click(`[data-jp-pack="${toggle}"] [data-jp-toggle]`);
-      if (addPack) {
-        await pg.click(`[data-jp-pack="${addPack}"] [data-jp-add]`);
-        await pg.waitForSelector('dialog[data-view="success"] [data-jp-total]:not([hidden])');
-      }
       if (scroll) await pg.evaluate((y) => (document.querySelector(".jp-dialog__body").scrollTop = y), scroll);
       await pg.evaluate(() => Promise.all([...document.querySelectorAll("dialog img")].map((img) => {
         img.loading = "eager";
@@ -188,15 +180,16 @@ const server = http.createServer((req, res) => {
     shots.push(file);
     await pg.close();
   };
-  await shoot("iphone-17-desktop-1280-popup.png", { width: 1280, height: 800, afterAdd: true });
-  await shoot("galaxy-s26-ultra-phone-390-popup.png", { width: 390, height: 844, url: "/galaxy-s26-ultra.html", afterAdd: true });
-  await shoot("iphone-17-desktop-1280-success.png", { width: 1280, height: 800, afterAdd: true, addPack: "pure" });
-  await shoot("galaxy-s26-ultra-phone-390-page.png", { width: 390, height: 844, url: "/galaxy-s26-ultra.html" });
+  for (const slug of ["iphone-17", "galaxy-s26-ultra"]) {
+    const url = `/${slug}.html`;
+    await shoot(`${slug}-desktop-1280-popup.png`, { width: 1280, height: 800, url, afterAdd: true });
+    await shoot(`${slug}-phone-390-popup.png`, { width: 390, height: 844, url, afterAdd: true });
+    await shoot(`${slug}-desktop-1920x1080-popup.png`, { width: 1920, height: 1080, url, afterAdd: true });
+  }
+  // "קנייה עכשיו": the packs dialog with "המשך לתשלום" as its way out.
+  await shoot("buynow-iphone-17-phone-390-popup.png", { width: 390, height: 844, buyNow: true });
+  await shoot("buynow-iphone-17-desktop-1280-popup.png", { width: 1280, height: 800, buyNow: true });
   await shoot("iphone-17-desktop-1280-page.png", { width: 1280, height: 800 });
-  // "קנייה עכשיו": straight to checkout, no packs dialog.
-  await shoot("buynow-1-desktop-1280-page.png", { width: 1280, height: 800 });
-  await shoot("buynow-2-desktop-1280-checkout.png", { width: 1280, height: 800, buyNow: true });
-  await shoot("buynow-2-phone-390-checkout.png", { width: 390, height: 844, buyNow: true });
   await browser.close();
   server.close();
   console.log(shots.join("\n"));
