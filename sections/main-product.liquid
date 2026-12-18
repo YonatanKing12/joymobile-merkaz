@@ -155,10 +155,19 @@
   A card whose tiles still come from search is printed hidden in its block, and the script after
   .product puts it where its appearance moves nothing on screen (assets/product-addons.js shows it).
 {%- endcomment -%}
+{%- comment -%}
+  "חבילות אביזרים" (snippets/joy-packs) replace the kit: when the theme setting is on and this phone has at least one
+  available pack, the page shows the packs banner and dialog only, never the per item kit (nor its buy now sheet). With
+  the setting off, or every pack sold out, the snippet prints nothing and the kit stays as it was (the fallback).
+{%- endcomment -%}
+{%- capture packs_html -%}
+  {%- render 'joy-packs', product: product, variant: current_variant, uid: section.id -%}
+{%- endcapture -%}
 {%- liquid
+  assign packs_html = packs_html | strip
   assign addons_html = ''
   assign addons_spot = ''
-  if addons_block != nil
+  if addons_block != nil and packs_html == blank
     capture addons_html
       render 'product-addons', product: product, variant: current_variant, section_id: section.id, layout: addons_block.settings.layout
     endcapture
@@ -216,13 +225,10 @@
           {%- endunless -%}
         </div>
         {%- comment -%}
-          "חבילת אביזרים" (snippets/joy-packs): a banner right under the buttons that opens the packs dialog, on a
-          phone with custom.joy_packs and the theme setting on. Outside the [data-swap] regions: a variant change
-          never replaces it (the packs fit the model, not the colour or the storage).
+          "חבילת אביזרים" (snippets/joy-packs, rendered above with the kit's decision): a banner right under the
+          buttons that opens the packs dialog. Outside the [data-swap] regions: a variant change never replaces it
+          (the packs fit the model, not the colour or the storage).
         {%- endcomment -%}
-        {%- capture packs_html -%}
-          {%- render 'joy-packs', product: product, variant: current_variant, uid: section.id -%}
-        {%- endcapture -%}
         {%- if packs_html != blank -%}
           <div class="product-block product-block--packs">{{ packs_html }}</div>
         {%- endif -%}

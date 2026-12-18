@@ -232,3 +232,62 @@
     font-size: var(--text-sm);
   }
 }
+
+/* "חבילות אביזרים" in place of the single items (snippets/joy-packs, place 'cart'): one row, the packs' title, the hook
+   and a button that opens the packs dialog. */
+.jp-offer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  min-width: 0;
+  padding: var(--space-sm);
+  border: 1.5px solid var(--color-button-accent-bg);
+  border-radius: var(--radius-card);
+  background-color: var(--color-accent-soft, #e0fff2);
+  color: var(--color-ink);
+}
+
+.jp-offer__icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background-color: var(--color-button-accent-bg);
+  color: var(--color-button-accent-text, #ffffff);
+}
+
+.jp-offer__text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jp-offer__title {
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.jp-offer__sub {
+  font-size: var(--text-xs);
+}
+
+.jp-offer__button {
+  grid-column: 1 / -1;
+  min-height: var(--tap-target, 44px);
+}
+
+.jp-offer__button[aria-busy='true'] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.cu--page .jp-offer {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.cu--page .jp-offer__button {
+  grid-column: auto;
+}

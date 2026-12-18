@@ -36,7 +36,7 @@ jobs:
       - name: Accessory kit, cart missing needs, row under device pages, buy now test (snippets/addon-kit*, cart-upsell, assets/product-addons.js)
         run: node --test .github/scripts/upsell-kit.test.cjs .github/scripts/upsell-kit-js.test.cjs
       - name: Accessory packs (snippets/joy-packs, sections/joy-packs-state, assets/joy-packs.js, the cart chip)
-        run: node --test .github/scripts/joy-packs.test.cjs .github/scripts/joy-packs-js.test.cjs
+        run: node --test .github/scripts/joy-packs.test.cjs .github/scripts/joy-packs-js.test.cjs .github/scripts/joy-packs-replace.test.cjs
       - name: JSON validity (templates, config, locales)
         run: |
           for f in templates/*.json config/*.json locales/*.json sections/*.json; do

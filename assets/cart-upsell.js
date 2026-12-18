@@ -164,3 +164,33 @@ class CartUpsell extends HTMLElement {
 }
 
 define('cart-upsell', CartUpsell);
+
+/* "חבילות אביזרים" in place of the single items (snippets/joy-packs, place 'cart'): one row that opens the phone's
+   packs dialog over the cart (openPacks in assets/joy-packs.js, loaded on the first press: the drawer is on every
+   page and most visits never need it). The row is a link to the phone's page with #joy-packs, which opens the
+   dialog there: what a press does if the script cannot load or the dialog cannot be fetched, and what a modified
+   click (a new tab) gets. A recommendation surface of its own: viewed once per slot, like the rows it replaces. */
+class JoyPacksOffer extends HTMLElement {
+  connectedCallback() {
+    this.addEventListener('click', this);
+    recScan(this);
+  }
+
+  async handleEvent(e) {
+    const link = e.target.closest('[data-jp-offer-open]');
+    if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (link.hasAttribute('aria-busy')) return;
+    link.setAttribute('aria-busy', 'true');
+    try {
+      const { openPacks } = await import(this.dataset.script);
+      await openPacks({ url: this.dataset.url, productId: this.dataset.productId, slot: this.dataset.recSlot, opener: link });
+    } catch {
+      location.assign(link.href);
+    } finally {
+      link.removeAttribute('aria-busy');
+    }
+  }
+}
+
+define('joy-packs-offer', JoyPacksOffer);

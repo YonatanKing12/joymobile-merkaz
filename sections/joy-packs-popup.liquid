@@ -1,0 +1,10 @@
+{%- comment -%}
+  "חבילות אביזרים": the packs dialog of a phone without its banner, for the cart's row (snippets/cart-upsell,
+  <joy-packs-offer> in assets/cart-upsell.js). assets/joy-packs.js asks for this section on the phone's own URL
+  (?sections=joy-packs-popup), puts the <joy-packs> element at the end of <body> (outside the cart sections, which every
+  cart change re-renders) and opens it. It never shows on a page. Prints nothing when the phone has no pack to show.
+{%- endcomment -%}
+{%- render 'joy-packs', product: product, variant: product.selected_or_first_available_variant, uid: 'popup', place: 'popup' -%}
+{% schema %}
+{"name":"Joy packs popup","settings":[]}
+{% endschema %}

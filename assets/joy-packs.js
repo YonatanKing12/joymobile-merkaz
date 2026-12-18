@@ -9,8 +9,12 @@
  *              it from the banner, or leaving it, never stops it. "✓ iPhone 17 נוסף לעגלה" on top. Leaving it
  *              ("המשך בלי חבילה", ×, Escape, the backdrop) does what the add would have done: the cart drawer, or
  *              the cart page when the theme is set to it. "קנייה עכשיו" never brings it (assets/product.js): the
- *              shopper chose to pay now, and the buy now sheet ("רגע לפני התשלום", assets/product-addons.js) owns
- *              that moment.
+ *              shopper chose to pay now. (With the packs shown, the kit and its buy now sheet are not on the page.)
+ *   cart       from the cart's row that replaces the kit's single items (snippets/cart-upsell, <joy-packs-offer> in
+ *              assets/cart-upsell.js, openPacks() below). The phone is in the cart, so the pack goes alone. The lines
+ *              carry _rec_slot drawer_packs or cart_packs. Off the phone's page, the dialog comes from
+ *              sections/joy-packs-popup and lives at the end of <body>, where the cart's re-renders cannot reach it.
+ *              A link to the phone's page with #joy-packs (the row without its script) opens it from the banner.
  *   banner     from the banner under the buy buttons. If the phone is on sale and not in the cart (checked against
  *              /cart.js on every open), a pack rides along with the phone's own add to cart (takeArmed()), so the
  *              phone and the pack go in one /cart/add.js call, through the same path as every other add (deposit
@@ -66,14 +70,60 @@ export async function readState(url) {
   return JSON.parse(doc.querySelector('[data-joy-packs-state]')?.textContent || 'null');
 }
 
+/* The packs dialog of a phone, over whatever page the cart is on: the phone's own <joy-packs> if this is its page, else
+   sections/joy-packs-popup rendered on the phone's URL, kept at the end of <body> for the rest of the visit. */
+const POPUP = 'joy-packs-popup';
+const stylesheetLoaded = (link) => new Promise((resolve) => {
+  link.addEventListener('load', resolve, { once: true });
+  link.addEventListener('error', resolve, { once: true });
+  setTimeout(resolve, 3000);
+});
+
+export async function openPacks({ url, productId, slot, opener }) {
+  const id = String(productId);
+  let el = [...document.querySelectorAll('joy-packs')].find((x) => x.dataset.productId === id && x.dialog);
+  if (!el) {
+    const target = new URL(url, location.origin);
+    target.searchParams.set('sections', POPUP);
+    const res = await fetch(target, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error('packs');
+    const sections = await res.json();
+    const doc = new DOMParser().parseFromString(sections[POPUP] || '', 'text/html');
+    const found = doc.querySelector('joy-packs');
+    if (!found) throw new Error('packs');
+    const waits = [];
+    for (const link of doc.querySelectorAll('link[rel="stylesheet"]')) {
+      const href = link.getAttribute('href');
+      if ([...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.getAttribute('href') === href)) continue;
+      const copy = document.createElement('link');
+      copy.rel = 'stylesheet';
+      copy.href = href;
+      waits.push(stylesheetLoaded(copy));
+      document.head.append(copy);
+    }
+    await Promise.all(waits);
+    el = document.importNode(found, true);
+    el.setAttribute('data-floating', '');
+    document.body.append(el);
+  }
+  el.open({ context: 'cart', opener, slot, mode: 'in_cart' });
+  return el;
+}
+
 class JoyPacks extends HTMLElement {
   connectedCallback() {
     this.dialog = this.querySelector('[data-jp-dialog]');
     if (!this.dialog) return;
+    this.recBody = this.dialog.querySelector('[data-rec-slot]');
+    this.recSlot = this.recBody?.dataset.recSlot || 'pdp_packs';
     this.openers = [...this.querySelectorAll('[data-jp-open]')];
     this.openers.forEach((el) => el.addEventListener('click', this));
     this.dialog.addEventListener('click', this);
     this.dialog.addEventListener('close', this);
+    // The cart's row without its script links here with #joy-packs: the dialog opens as from the banner.
+    if (location.hash === '#joy-packs' && this.openers.length && !this.hasAttribute('data-floating')) {
+      requestAnimationFrame(() => this.open({ context: 'banner', opener: this.openers[0] }));
+    }
   }
 
   disconnectedCallback() {
@@ -128,10 +178,12 @@ class JoyPacks extends HTMLElement {
     this.open({ context: 'after_add', opener, mode: 'in_cart' });
   }
 
-  open({ context = 'banner', opener, mode } = {}) {
+  open({ context = 'banner', opener, mode, slot } = {}) {
     if (this.dialog.open) return;
     this.context = context;
     this.opener = opener || this.openers[0];
+    // _rec_slot of the lines: pdp_packs on the phone's page, drawer_packs / cart_packs from the cart's row.
+    if (this.recBody) this.recBody.dataset.recSlot = context === 'cart' && slot ? `${slot}_packs` : this.recSlot;
     this.done = false;
     this.handoff = false;
     this.error('');

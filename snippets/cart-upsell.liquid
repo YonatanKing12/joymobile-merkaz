@@ -26,6 +26,11 @@
   are loaded by the calling section: this markup reaches the page through section rendering after a cart
   change, and a <script> inserted that way never runs.
 
+  "חבילות אביזרים" replace the single items on phones (snippets/joy-packs, README): a pack of the anchor already in the
+  cart (a line with _joy_pack_of = its id) means nothing is offered for it; otherwise, when the theme setting is on and
+  the phone has an available pack, the row that would offer the missing needs offers the packs instead (one row that
+  opens the packs dialog over the cart, _rec_source joy_packs). Phones without packs keep the rows below.
+
   @param {string} [context] - 'drawer' (default) or 'page'; picks the layout and the _rec_slot.
 
   @example
@@ -74,6 +79,19 @@
       endif
     endif
   endfor
+-%}
+
+{%- liquid
+  if cu_anchor != nil
+    assign cu_anchor_id = cu_anchor.id | append: ''
+    for cu_line in cart.items
+      assign cu_line_of = cu_line.properties['_joy_pack_of'] | append: ''
+      if cu_line_of != blank and cu_line_of == cu_anchor_id
+        assign cu_anchor = nil
+        break
+      endif
+    endfor
+  endif
 -%}
 
 {%- if cu_anchor != nil -%}
@@ -261,7 +279,19 @@
       if cu_direct and settings.cart_shipping_estimate and shop.metafields.shipping.marks != blank and cu_has_regular and cu_all_regular
         assign cu_ship = true
       endif
+      capture cu_packs
+        render 'joy-packs', product: cu_anchor, place: 'cart', slot: cu_slot
+      endcapture
+      assign cu_packs = cu_packs | strip
     -%}
+    {%- if cu_packs != blank -%}
+    <div class="cu cu--{{ cu_context }} cu--packs">
+      {%- if cu_is_device and cu_model != blank -%}
+        <p class="cu__added">{%- render 'icon', name: 'check', size: 16 -%}<span>{{ 'cart.upsell.device_added' | t: model: cu_model }}</span></p>
+      {%- endif -%}
+      {{ cu_packs }}
+    </div>
+    {%- else -%}
     <cart-upsell
       class="cu cu--{{ cu_context }}"
       data-cu-managed="{{ cu_direct }}"
@@ -288,5 +318,6 @@
       </div>
       <ul class="cu__list" role="list" data-cu-list data-rec-list>{{ cu_cards }}</ul>
     </cart-upsell>
+    {%- endif -%}
   {%- endif -%}
 {%- endif -%}

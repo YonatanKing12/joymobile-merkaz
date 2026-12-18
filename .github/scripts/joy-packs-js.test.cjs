@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
 const { read } = require("./upsell-kit-harness.cjs");
-const { phone, renderPacks, idOf } = require("./joy-packs-harness.cjs");
+const { phone, renderPacks, idOf, render } = require("./joy-packs-harness.cjs");
 
 const ALL_NEEDS = ["case", "screen", "lens", "charger"];
 const ids = (...barcodes) => barcodes.map(idOf);
@@ -14,7 +14,7 @@ const ids = (...barcodes) => barcodes.map(idOf);
 const asModule = (source) => "data:text/javascript;base64," + Buffer.from(source).toString("base64");
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 }, cartFails = false, addFails = null, form = true, checkoutOnly = false, cartType = "drawer", cartConsent = false, state = { hasPack: false, missing: ALL_NEEDS }, stateFails = false, buyNowSheet = null } = {}) {
+async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 }, cartFails = false, addFails = null, form = true, checkoutOnly = false, cartType = "drawer", cartConsent = false, state = { hasPack: false, missing: ALL_NEEDS }, stateFails = false, buyNowSheet = null, popup = "", popupFails = false } = {}) {
   // The national buy buttons: "קנייה עכשיו" (data-mode checkout) and "הוספה לעגלה".
   const buyNow = '<button type="submit" data-mode="checkout" class="button product-form__button product-form__button--checkout">קנייה עכשיו</button>';
   const buttons = checkoutOnly ? buyNow : buyNow + '<button type="submit" class="button product-form__button product-form__button--cart">הוספה לעגלה</button>';
@@ -25,7 +25,7 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     url: "https://joy.test/products/apple-iphone-17", pretendToBeVisual: true,
   });
   const { window } = dom;
-  const log = { locks: [], adds: [], events: [], assigns: [], fetches: 0, states: [] };
+  const log = { locks: [], adds: [], events: [], assigns: [], fetches: 0, states: [], popups: [] };
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
   window.HTMLDialogElement.prototype.close = function close() {
     if (!this.hasAttribute("open")) return;
@@ -43,6 +43,12 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     DOMParser: window.DOMParser,
     // sections/joy-packs-state on the phone's URL, as Shopify answers ?sections=… (a JSON map of the sections).
     fetch: async (url) => {
+      // sections/joy-packs-popup, for the cart's row (openPacks).
+      if (String(url).includes("sections=joy-packs-popup")) {
+        log.popups.push(String(url));
+        if (popupFails) return { ok: false, json: async () => ({}) };
+        return { ok: true, json: async () => ({ "joy-packs-popup": popup }) };
+      }
       log.states.push(String(url));
       if (stateFails) return { ok: false, json: async () => ({}) };
       const html = `<script type="application/json" data-joy-packs-state>${JSON.stringify(window.__cart.state)}</script>`;
@@ -62,6 +68,7 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     export const formatMoney = (cents) => (cents / 100).toLocaleString('en-US') + ' ₪';
     export const fetchJSON = async () => { window.__log.fetches++; if (window.__cart.cartFails) throw new Error('offline'); return window.__cart.cart; };
     export const fetchSectionHTML = async () => '';
+    export const searchSection = async () => document.createElement('div');
     export const parseHTML = () => document.createElement('div');
     export const swapRegions = () => {};
     export const sectionIdOf = () => 'main';
@@ -74,10 +81,11 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     return { items };
   };`);
   const rec = asModule(read("assets/rec-tracking.js") + `\n//${Math.random()}`);
-  const load = (file) => import(asModule(read(file)
+  const urlOf = (file) => asModule(read(file)
     .replace("'@theme/global'", JSON.stringify(theme))
     .replace("'@theme/cart'", JSON.stringify(cartModule))
-    .replace("'@theme/rec-tracking'", JSON.stringify(rec)) + `\n//${Math.random()}`));
+    .replace("'@theme/rec-tracking'", JSON.stringify(rec)) + `\n//${Math.random()}`);
+  const load = (file) => import(urlOf(file));
   if (buyNowSheet) {
     // The kit's buy now sheet ("רגע לפני התשלום", assets/product-addons.js beforeCheckout), as product.js sees it.
     const addonsEl = window.document.createElement("product-addons");
@@ -85,14 +93,16 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     addonsEl.beforeCheckout = async () => { log.events.push({ name: "buynow sheet" }); return buyNowSheet; };
     window.document.querySelector(".shopify-section").append(addonsEl);
   }
-  const mod = await load("assets/joy-packs.js");
+  // The cart's row imports assets/joy-packs.js by its address (data-script): the same module instance as the page's.
+  const packsUrl = urlOf("assets/joy-packs.js");
+  const mod = await import(packsUrl);
   if (form) await load("assets/product.js");
   const host = window.document.querySelector("joy-packs");
-  const dialog = host.querySelector("dialog");
+  const dialog = host?.querySelector("dialog");
   const $ = (sel) => dialog.querySelector(sel);
   return {
-    window, host, mod, log, dialog, $,
-    banner: host.querySelector("[data-jp-open]"),
+    window, host, mod, log, dialog, $, load, packsUrl,
+    banner: host?.querySelector("[data-jp-open]"),
     addToCart: window.document.querySelector(".product-form__button--cart"),
     buyNow: window.document.querySelector(".product-form__button--checkout"),
     card: (key) => dialog.querySelector(`[data-jp-pack="${key}"]`),
@@ -369,4 +379,85 @@ test("while the VAT consent makes buy now act as add to cart, it is an add to ca
   await flush();
   assert.equal(consent.dialog.hasAttribute("open"), true);
   assert.deepEqual(consent.log.assigns, []);
+});
+
+// The cart's row (snippets/cart-upsell with the packs on): <joy-packs-offer>, assets/cart-upsell.js.
+const pilotPhone = () => phone({ model: "iPhone 17" });
+const offerHtml = (product, context = "drawer") => {
+  const slot = context === "page" ? "cart" : "drawer";
+  return render("snippets/joy-packs.liquid", { product, place: "cart", slot, cart: { items: [] }, settings: { packs_enabled: true } });
+};
+const popupHtml = (product) =>
+  render("sections/joy-packs-popup.liquid", { product, cart: { items: [] }, images: {}, routes: { cart_url: "/cart" }, settings: { packs_enabled: true } });
+
+async function mountCart({ onPhonePage = false, popupFails = false } = {}) {
+  const product = pilotPhone();
+  const env = await mount({ html: onPhonePage ? renderPacks({ product }) : "", form: onPhonePage, popup: popupHtml(product), popupFails });
+  await env.load("assets/cart-upsell.js");
+  const drawer = env.window.document.createElement("div");
+  drawer.id = "cart-drawer";
+  drawer.innerHTML = offerHtml(product);
+  env.window.document.body.append(drawer);
+  const offer = drawer.querySelector("joy-packs-offer");
+  offer.dataset.script = env.packsUrl;
+  const link = offer.querySelector("[data-jp-offer-open]");
+  const press = async () => {
+    link.dispatchEvent(new env.window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    for (let i = 0; i < 6; i++) await flush();
+  };
+  return { ...env, product, offer, link, press };
+}
+
+test("the cart's row off the phone's page: the dialog from the popup section, at the end of <body>, the pack alone with the cart's slot", async () => {
+  const { window, log, link, press, product } = await mountCart();
+  await press();
+  assert.equal(log.popups.length, 1);
+  assert.match(log.popups[0], /\/products\/apple-iphone-17\?sections=joy-packs-popup/);
+  const floating = window.document.querySelector("joy-packs[data-floating]");
+  assert.ok(floating, "the dialog is put at the end of <body>");
+  assert.equal(floating.parentElement, window.document.body);
+  const dialog = floating.querySelector("dialog");
+  assert.ok(dialog.hasAttribute("open"));
+  assert.equal(dialog.querySelector("[data-jp-confirm]").hidden, true);
+  assert.match(dialog.querySelector("[data-jp-note]").textContent, /כבר בעגלה/);
+  assert.equal(link.hasAttribute("aria-busy"), false);
+  dialog.querySelector('[data-jp-pack="pure"] [data-jp-add]').click();
+  await flush();
+  await flush();
+  assert.equal(log.adds.length, 1);
+  const { items, opts } = log.adds[0];
+  assert.equal(opts.open, false);
+  for (const item of items) {
+    assert.equal(item.properties._rec_source, "joy_packs");
+    assert.equal(item.properties._rec_slot, "drawer_packs");
+    assert.equal(item.properties._rec_anchor, product.handle);
+    assert.equal(item.properties._joy_pack_of, String(product.id));
+  }
+  assert.equal(dialog.dataset.view, "success");
+  // The same dialog the next time: no second request.
+  dialog.close();
+  await press();
+  assert.equal(log.popups.length, 1);
+  assert.equal(window.document.querySelectorAll("joy-packs").length, 1);
+  assert.ok(dialog.hasAttribute("open"));
+  assert.deepEqual(log.assigns, []);
+});
+
+test("the cart's row on the phone's own page opens the page's dialog; the banner afterwards adds with pdp_packs again", async () => {
+  const { window, log, host, dialog, press, banner } = await mountCart({ onPhonePage: true });
+  await press();
+  assert.equal(log.popups.length, 0);
+  assert.ok(dialog.hasAttribute("open"));
+  assert.equal(window.document.querySelectorAll("joy-packs").length, 1);
+  assert.equal(host.querySelector("[data-rec-slot]").dataset.recSlot, "drawer_packs");
+  dialog.close();
+  banner.click();
+  await flush();
+  assert.equal(host.querySelector("[data-rec-slot]").dataset.recSlot, "pdp_packs");
+});
+
+test("the cart's row goes to the phone's page (#joy-packs) when the dialog cannot be fetched", async () => {
+  const { log, press, product } = await mountCart({ popupFails: true });
+  await press();
+  assert.deepEqual(log.assigns, [`https://joy.test${product.url}#joy-packs`]);
 });

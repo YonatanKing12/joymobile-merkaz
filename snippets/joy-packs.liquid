@@ -1,7 +1,8 @@
 {% doc %}
   "חבילות אביזרים": the accessory packs of a phone (Joy / Pure / Premium) in a dialog (a centered modal on a computer,
-  a full screen sheet on a phone). It opens right after the phone is added to the cart from this page (once per phone
-  and session, with "✓ iPhone 17 נוסף לעגלה" on top), and from the banner under the buy buttons. README "חבילות אביזרים".
+  a full screen sheet on a phone). It opens right after every add of the phone from this page (unless a pack of it, or
+  every need the packs cover, is already in the cart; "✓ iPhone 17 נוסף לעגלה" on top), from the banner under the buy
+  buttons, and from the cart's row (place 'cart'). README "חבילות אביזרים".
 
   Data, both written by the dashboard:
   - custom.joy_packs (json): { "version": 1, "hook", "packs": [ { "key", "name", "price", "highlight", "badge",
@@ -27,14 +28,22 @@
   The banner is the designed image of theme settings "חבילות אביזרים" (packs_banner_desktop, packs_banner_mobile),
   or a text banner when no image is set.
 
+  On phones the packs replace the per item kit ("השלימו את הערכה"): sections/main-product prints the kit only when this
+  snippet prints nothing, and the cart (snippets/cart-upsell) offers the packs instead of single items.
+
   @param {product} product - The phone.
-  @param {variant} variant - The selected variant.
-  @param {string} uid - Keeps the ids unique (the section id).
+  @param {variant} [variant] - The selected variant (default: the first available).
+  @param {string} [uid] - Keeps the ids unique (the section id).
+  @param {string} [place] - 'product' (default): the banner and the dialog. 'popup': the dialog alone
+    (sections/joy-packs-popup, which the cart fetches). 'cart': the cart's row that opens the dialog
+    (<joy-packs-offer>, assets/cart-upsell.js), printed under the same conditions as the dialog itself.
+  @param {string} [slot] - With place 'cart': 'drawer' or 'cart', the row's _rec_slot.
 {% enddoc %}
 {%- liquid
   assign jp_data = product.metafields.custom.joy_packs.value
   assign jp_refs = product.metafields.custom.joy_pack_variants.value
   assign jp_variant = variant | default: product.selected_or_first_available_variant | default: product.variants.first
+  assign jp_place = place | default: 'product'
   assign jp_ok = false
   if settings.packs_enabled and jp_data.version == 1 and jp_data.packs.size > 0 and jp_refs != blank
     assign jp_ok = true
@@ -415,6 +424,32 @@
       endif
       assign jp_dialog = jp_group | append: '-dialog'
     -%}
+    {%- if jp_place == 'cart' -%}
+      {%- comment -%}
+        The cart's row in place of the kit's single items: a link to the phone's page (the dialog opens there), which
+        assets/cart-upsell.js turns into the same dialog over the cart (sections/joy-packs-popup). A surface of its
+        own for the recommendation tracking: _rec_source joy_packs, the cart's slot (drawer, cart).
+      {%- endcomment -%}
+      {%- assign jp_slot = slot | default: 'drawer' -%}
+      <joy-packs-offer
+        class="jp-offer"
+        data-product-id="{{ product.id }}"
+        data-url="{{ product.url }}"
+        data-script="{{ 'joy-packs.js' | asset_url }}"
+        data-rec-source="joy_packs"
+        data-rec-slot="{{ jp_slot | escape }}"
+        data-rec-anchor="{{ product.handle }}"
+      >
+        <span class="jp-offer__icon" aria-hidden="true">{%- render 'icon', name: 'tag', size: 20 -%}</span>
+        <span class="jp-offer__text">
+          <span class="jp-offer__title">{{ jp_title | escape }}</span>
+          <span class="jp-offer__sub">{{ jp_hook }}</span>
+        </span>
+        <a class="button button--outline jp-offer__button" href="{{ product.url }}#joy-packs" aria-haspopup="dialog" data-jp-offer-open data-rec-item="packs">
+          {{- 'products.packs.entry_cta' | t -}}
+        </a>
+      </joy-packs-offer>
+    {%- else -%}
     {{ 'component-joy-packs.css' | asset_url | stylesheet_tag }}
     <script type="module" src="{{ 'joy-packs.js' | asset_url }}"></script>
     <joy-packs
@@ -442,6 +477,7 @@
         text banner. It sits right under the buy buttons, on screen when a computer opens the page, so it loads at once,
         at low priority (the product's own photo comes first).
       {%- endcomment -%}
+      {%- unless jp_place == 'popup' -%}
       {%- liquid
         assign jp_vendor = product.vendor | downcase
         assign jp_title_dc = product.title | downcase
@@ -534,6 +570,7 @@
           </button>
         </div>
       {%- endif -%}
+      {%- endunless -%}
 
       <dialog class="jp-dialog" id="{{ jp_dialog }}" aria-labelledby="{{ jp_dialog }}-title" aria-describedby="{{ jp_dialog }}-hook" data-view="packs" data-jp-dialog>
         <div class="jp-dialog__frame">
@@ -583,5 +620,6 @@
         </div>
       </dialog>
     </joy-packs>
+    {%- endif -%}
   {%- endif -%}
 {%- endif -%}
