@@ -161,6 +161,11 @@
 {%- capture line_details -%}
   <a class="{{ lc }}__title" href="{{ line_url }}">{{ line_title | escape }}&lrm;</a>
   {%- render 'dropship', product: item.product, part: 'cart' -%}
+  {%- comment -%} A line added as part of an accessory pack (assets/joy-packs.js, _joy_pack_name). {%- endcomment -%}
+  {%- assign line_pack = item.properties['_joy_pack_name'] | append: '' | strip -%}
+  {%- if line_pack != blank -%}
+    <span class="pack-chip">{{ 'products.packs.cart_chip' | t: pack: line_pack }}</span>
+  {%- endif -%}
   {%- if line_deposit %}
     <span class="deposit-chip">{{ 'deposit.chip' | t }}</span>
     <ul class="{{ lc }}__options" role="list">

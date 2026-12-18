@@ -30,6 +30,11 @@ class ProductForm extends HTMLElement {
   disconnectedCallback() { this.io?.disconnect(); }
 
   get addons() { return (this.closest('.shopify-section') || document).querySelector('product-addons'); }
+  // "חבילות אביזרים" (assets/joy-packs.js): a pack armed by its dialog rides along with this submit, once; with none,
+  // the dialog may follow the phone's add (unless the cart already holds a pack or every need), and the drawer waits
+  // for its answer. "קנייה עכשיו" never brings it: the shopper chose to pay now, and the buy now sheet below already
+  // owns that moment (one window at most, never two).
+  get packs() { return (this.closest('.shopify-section') || document).querySelector('joy-packs'); }
 
   async handleEvent(e) {
     e.preventDefault();
@@ -58,15 +63,24 @@ class ProductForm extends HTMLElement {
       }
     }
     const deposit = this.querySelector('deposit-choice'), line = deposit?.chosen ? deposit.line(item) : item;
+    const packs = this.packs, pack = packs?.takeArmed?.() || [];
+    const offer = !pack.length && !checkout && !!packs?.mayOfferAfterAdd?.();
     const box = this.querySelector('[data-form-error]');
     showError(box, '');
     busy(btn, true);
     try {
-      await addItems([line, ...extras], { open: !checkout, opener: btn });
+      await addItems([line, ...extras, ...pack], { open: !checkout && !pack.length && !offer, opener: btn });
       if (extras.length) addons.clear?.();
-      if (checkout) return location.assign(`${routes.root}checkout`);
+      if (pack.length) packs.packAdded();
+      else if (offer) {
+        if (await packs.shouldShowAfterAdd()) packs.openAfterAdd({ opener: btn });
+        // Not shown: what the add does without it (assets/cart.js addItems, `open`).
+        else if (window.theme?.cartType === 'page') return location.assign(routes.cart);
+        else emit('cart:open', { opener: btn });
+      } else if (checkout) return location.assign(`${routes.root}checkout`);
     } catch (err) {
       showError(box, err.message);
+      if (pack.length) packs.packFailed(err.message);
       // A 422 can still have added part of the request (measured: Shopify adds what stock allows), and the
       // cart re-renders from the server either way. Show it instead of retrying, which could add twice.
       if (extras.length) {

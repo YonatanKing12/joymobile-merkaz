@@ -1,0 +1,87 @@
+{%- comment -%}
+  "חבילות אביזרים": whether the packs dialog should follow an add of this phone (assets/joy-packs.js asks for this
+  section on the phone's own URL, ?sections=joy-packs-state, right after the add). It never shows on a page.
+
+  - hasPack: a cart line carries _joy_pack_of with this phone's id (a pack of it is already in the cart).
+  - missing: the needs the packs cover (the roles of custom.joy_packs: case, screen, lens, charger…) that no cart line
+    covers yet. The cart's own rule, as in snippets/cart-upsell: a need is covered when an accessory line (type "א.")
+    carries this phone's group tag for it (snippets/addon-kit-groups), or when its title names the need
+    (snippets/addon-need: "כיסוי…" covers the case).
+  The dialog follows the add unless hasPack, or nothing is missing.
+{%- endcomment -%}
+{%- liquid
+  assign jps_id = product.id | append: ''
+  assign jps_has_pack = false
+  assign jps_tags = ','
+  assign jps_needs = ','
+  for jps_line in cart.items
+    assign jps_of = jps_line.properties['_joy_pack_of'] | append: ''
+    if jps_of != blank and jps_of == jps_id
+      assign jps_has_pack = true
+    endif
+    assign jps_type = jps_line.product.type | slice: 0, 2
+    if jps_type == 'א.'
+      assign jps_line_tags = jps_line.product.tags | join: ','
+      assign jps_tags = jps_tags | append: jps_line_tags | append: ','
+      capture jps_line_need
+        render 'addon-need', text: jps_line.product.title
+      endcapture
+      assign jps_needs = jps_needs | append: jps_line_need | append: ','
+    endif
+  endfor
+
+  # The needs the packs cover, in their order.
+  assign jps_roles = ','
+  assign jps_data = product.metafields.custom.joy_packs.value
+  for jps_pack in jps_data.packs
+    for jps_item in jps_pack.items
+      assign jps_role = jps_item.role | append: '' | strip
+      if jps_role != blank
+        assign jps_role_key = ',' | append: jps_role | append: ','
+        unless jps_roles contains jps_role_key
+          assign jps_roles = jps_roles | append: jps_role | append: ','
+        endunless
+      endif
+    endfor
+  endfor
+
+  capture jps_groups
+    render 'addon-kit-groups', product: product
+  endcapture
+  assign jps_group_lines = jps_groups | strip | remove_first: '###' | split: '###'
+
+  assign jps_missing = ''
+  assign jps_role_list = jps_roles | remove_first: ',' | split: ','
+  for jps_role in jps_role_list
+    if jps_role == blank
+      continue
+    endif
+    assign jps_role_key = ',' | append: jps_role | append: ','
+    assign jps_covered = false
+    if jps_needs contains jps_role_key
+      assign jps_covered = true
+    else
+      for jps_group_line in jps_group_lines
+        assign jps_parts = jps_group_line | split: '|'
+        if jps_parts[1] == jps_role and jps_parts[4] != blank
+          assign jps_tag_key = ',' | append: jps_parts[4] | append: ','
+          if jps_tags contains jps_tag_key
+            assign jps_covered = true
+            break
+          endif
+        endif
+      endfor
+    endif
+    unless jps_covered
+      assign jps_missing = jps_missing | append: jps_role | append: ','
+    endunless
+  endfor
+  assign jps_missing = jps_missing | split: ','
+  assign jps_needs_list = jps_roles | remove_first: ',' | split: ','
+-%}
+<script type="application/json" data-joy-packs-state>
+  {"product": {{ product.id | json }}, "hasPack": {{ jps_has_pack | json }}, "needs": {{ jps_needs_list | json }}, "missing": {{ jps_missing | json }}}
+</script>
+{% schema %}
+{"name":"Joy packs state","settings":[]}
+{% endschema %}

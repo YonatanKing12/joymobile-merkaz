@@ -1,0 +1,971 @@
+/* "חבילות אביזרים" — snippets/joy-packs.liquid, assets/joy-packs.js.
+   The entry (a designed image banner, or a text banner without one) under the buy buttons, and the dialog: a compact
+   centered modal from 768px, a full screen sheet below it. Nothing is chosen in advance: every card has its own add
+   button. The highlighted pack (Pure) sits in the middle, raised, with the ribbon, a blue tint that matches the banner,
+   the brightest saving chip and the filled button. On a phone the packs are rows that open with a tap. Logical
+   properties throughout (RTL first). */
+
+.jp {
+  --jp-blue: #1739e6;
+  --jp-blue-ink: #0f2aa8;
+  --jp-blue-soft: #eef2ff;
+  --jp-lime: #e4f620;
+  --jp-mint: #e6faf1;
+  --jp-mint-ink: #17714f;
+  --jp-line: #e3e6ef;
+  --jp-radius: 18px;
+}
+
+.product-block--packs {
+  margin-block: var(--space-sm);
+}
+
+/* The designed banner: the whole picture is one button. */
+.jp-banner {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-card, 16px);
+  background: #1d3fe0;
+  cursor: pointer;
+  transition: box-shadow var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+.jp-banner__picture,
+.jp-banner__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (hover: hover) {
+  .jp-banner:hover {
+    box-shadow: 0 10px 28px rgb(23 57 230 / 28%);
+    transform: translateY(-2px);
+  }
+}
+
+.jp-banner:focus-visible {
+  outline: 3px solid var(--color-focus, var(--color-ink));
+  outline-offset: 3px;
+}
+
+/* The text banner, when no banner image is set. */
+.jp-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--jp-blue);
+  border-radius: var(--radius-card, 16px);
+  background: var(--jp-blue-soft);
+}
+
+.jp-entry__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--jp-blue);
+  color: #ffffff;
+}
+
+.jp-entry__text {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.jp-entry__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.jp-entry__sub {
+  font-size: var(--text-sm);
+}
+
+.jp-entry__button {
+  grid-column: 1 / -1;
+  min-height: var(--tap-target);
+}
+
+@media (min-width: 480px) {
+  .jp-entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .jp-entry__button {
+    grid-column: auto;
+  }
+}
+
+/* The dialog. */
+.jp-dialog {
+  width: min(62rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: min(96dvh, 50rem);
+  margin: auto; /* the reset in base.css takes the browser's centering away */
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-background);
+  color: var(--color-ink);
+  box-shadow: 0 24px 64px rgb(6 4 51 / 30%);
+}
+
+.jp-dialog::backdrop {
+  background: rgb(6 4 51 / 60%);
+}
+
+.jp-dialog[open] {
+  animation: jp-in 260ms var(--ease-out) both;
+}
+
+.jp-dialog[open]::backdrop {
+  animation: jp-fade 260ms ease-out both;
+}
+
+@keyframes jp-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+
+@keyframes jp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.jp-dialog__frame {
+  display: flex;
+  flex-direction: column;
+  max-height: min(96dvh, 50rem);
+}
+
+.jp-dialog__frame > [hidden] {
+  display: none;
+}
+
+/* "✓ iPhone 17 נוסף לעגלה": first, so the offer never reads as a step in the way. */
+.jp-dialog__added {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1.75rem;
+  padding-inline-end: 4.5rem;
+  background: var(--jp-mint);
+  color: var(--jp-mint-ink);
+  font-size: var(--text-body);
+  font-weight: 800;
+}
+
+.jp-dialog__added .icon {
+  flex: none;
+  padding: 0.125rem;
+  border-radius: 50%;
+  background: var(--jp-mint-ink);
+  color: #ffffff;
+  stroke-width: 3;
+}
+
+.jp-dialog__head {
+  position: relative;
+  padding: 1.125rem 1.75rem 0.25rem;
+  padding-inline-end: 4.5rem;
+}
+
+.jp-dialog__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.jp-dialog__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.jp-dialog__title:focus {
+  outline: none;
+}
+
+.jp-dialog__fits {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.1875rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--jp-blue-soft);
+  color: var(--jp-blue-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.jp-dialog__hook {
+  margin: 0.375rem 0 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.jp-dialog__close {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 1rem;
+  display: grid;
+  place-items: center;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-soft);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.jp-dialog__added:not([hidden]) + .jp-dialog__head .jp-dialog__close {
+  inset-block-start: -2.625rem; /* in the confirmation bar's corner */
+  background: rgb(255 255 255 / 70%);
+}
+
+.jp-dialog__close:hover {
+  background: var(--jp-line);
+}
+
+.jp-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.75rem 1.75rem 1rem; /* room above the cards for the ribbon */
+}
+
+.jp-dialog__cards {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  /* Two packs (one sold out): cards as wide as with three, side by side in the middle. */
+  .jp-dialog__cards--2 { grid-template-columns: repeat(2, minmax(0, 19.5rem)); justify-content: center; }
+  .jp-dialog__cards--1 { grid-template-columns: minmax(0, 19.5rem); justify-content: center; }
+  .jp-dialog__cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jp-dialog__cards--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.jp-dialog__error {
+  margin: 0.75rem 0 0;
+}
+
+.jp-dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.875rem 1.75rem calc(0.875rem + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--jp-line);
+  background: var(--color-background);
+}
+
+/* "המשך בלי חבילה": as easy to find and press as the packs, neutral, no guilt. */
+.jp-dialog__exit {
+  min-height: var(--tap-target);
+  padding: 0 1.5rem;
+  border: 1.5px solid var(--color-border-control);
+  border-radius: 12px;
+  background: var(--color-background);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background-color var(--duration-fast);
+}
+
+.jp-dialog__exit:hover {
+  border-color: var(--color-ink);
+  background: var(--color-surface-soft);
+}
+
+.jp-dialog__note {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.jp-dialog__note span:empty {
+  display: none;
+}
+
+.jp-dialog__footnote {
+  font-size: var(--text-xs);
+}
+
+/* A card. On a computer: picture, name, price, "בנפרד", saving, the four lines, its own button. */
+.jp-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  border: 1.5px solid var(--jp-line);
+  border-radius: var(--jp-radius);
+  background: var(--color-background);
+  transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+
+/* Pure: raised, a little larger, tinted like the banner. Highlighted, not chosen. */
+.jp-card--best {
+  border: 2px solid var(--jp-blue);
+  background: linear-gradient(180deg, var(--jp-blue-soft) 0%, var(--color-background) 60%);
+  box-shadow: 0 16px 36px rgb(23 57 230 / 18%);
+}
+
+@media (min-width: 768px) {
+  .jp-card--best {
+    margin-block: -0.625rem;
+  }
+
+  .jp-card--best .jp-card__head {
+    padding-block-start: 1.375rem;
+  }
+
+  .jp-card--best .jp-card__add {
+    margin-block-end: 1.375rem;
+  }
+}
+
+@media (hover: hover) and (min-width: 768px) {
+  .jp-card:hover {
+    border-color: color-mix(in srgb, var(--jp-blue) 45%, var(--jp-line));
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgb(6 4 51 / 10%);
+  }
+
+  .jp-card--best:hover {
+    border-color: var(--jp-blue);
+    box-shadow: 0 20px 44px rgb(23 57 230 / 24%);
+  }
+}
+
+.jp-card__badge {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -0.875rem;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.25rem 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--jp-blue);
+  color: #ffffff;
+  font-size: var(--text-md);
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgb(23 57 230 / 30%);
+}
+
+.jp-card__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "media media"
+    "name name"
+    "prices save";
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.875rem 0.875rem 0;
+}
+
+.jp-card__toggle {
+  display: none;
+}
+
+/* The phone's large picture in an open row: never on a computer (the head has it), never in the head's named area. */
+.jp-card__more .jp-card__media--wide {
+  grid-area: auto;
+  display: none;
+}
+
+.jp-card__media {
+  grid-area: media;
+  display: block;
+  aspect-ratio: 3 / 2;
+  margin-block-end: 0.5rem;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+/* The items' own photos: the case large, the others stacked beside it, each on a white tile over the pack's tone. */
+.jp-shots {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 0.4375rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #eefaf4 0%, #dff3e8 100%);
+}
+
+.jp-shots--blue {
+  background: linear-gradient(135deg, #eef2ff 0%, #d9e2ff 100%);
+}
+
+.jp-shots--slate {
+  background: linear-gradient(135deg, #f2f4f8 0%, #e1e5ec 100%);
+}
+
+/* The empty studio stage behind the photos (assets/joy-packs-bg-*, a theme setting or the pack's "background"). The
+   photos stay exactly as they are, each on its white tile, raised off the stage. */
+.jp-shots {
+  position: relative;
+  overflow: hidden;
+}
+
+.jp-shots__plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jp-shots > .jp-shot,
+.jp-shots > .jp-shots__rest {
+  position: relative;
+}
+
+.jp-shots .jp-shot {
+  box-shadow: 0 2px 6px rgb(6 4 51 / 18%), 0 10px 24px rgb(6 4 51 / 16%);
+}
+
+.jp-shots--thumb {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.25rem;
+}
+
+.jp-shots__rest {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.4375rem;
+  min-height: 0;
+}
+
+.jp-shot {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.25rem;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(6 4 51 / 8%), 0 4px 10px rgb(6 4 51 / 5%);
+}
+
+.jp-shot--main {
+  padding: 0.375rem;
+}
+
+.jp-shot__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.jp-card__name {
+  grid-area: name;
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.jp-card__prices {
+  grid-area: prices;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0;
+}
+
+.jp-card__price {
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/* "בנפרד 399 ₪": a plain comparison with today's item prices, small and muted. Never struck out (no previous price). */
+.jp-card__apart {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.jp-card__save {
+  grid-area: save;
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--jp-mint);
+  color: var(--jp-mint-ink);
+  font-size: var(--text-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.jp-card--best .jp-card__save {
+  background: var(--jp-lime);
+  color: var(--color-ink);
+  box-shadow: 0 4px 12px rgb(170 190 0 / 35%);
+}
+
+.jp-card__more {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem 0;
+}
+
+.jp-card__checks {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.625rem 0 0;
+  border-block-start: 1px dashed var(--jp-line);
+  list-style: none;
+}
+
+.jp-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.jp-check__icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0.1875rem;
+  border-radius: 50%;
+  background: var(--jp-mint);
+  color: var(--jp-mint-ink);
+  stroke-width: 3;
+}
+
+.jp-card--best .jp-check__icon {
+  background: var(--jp-blue);
+  color: #ffffff;
+}
+
+/* "שדרוג": a line better than the cheapest pack's. Small, on purpose. */
+.jp-check__up {
+  padding: 0 0.375rem;
+  border-radius: 4px;
+  background: var(--jp-blue-soft);
+  color: var(--jp-blue-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.jp-card__details {
+  margin-block-start: 0.125rem;
+}
+
+.jp-card__details-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.jp-card__details-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.jp-full {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.jp-full__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.jp-full__price {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.jp-card__add {
+  margin: 0.75rem 0.875rem 0.875rem;
+  min-height: 3rem;
+  border-radius: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.jp-dialog :is(.jp-dialog__close, .jp-dialog__exit, .jp-card__add, .jp-card__toggle, .jp-card__details-toggle, .jp-success a, .jp-success button):focus-visible {
+  outline: 3px solid var(--color-focus, var(--color-ink));
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .jp-card__details-toggle {
+    min-height: var(--tap-target);
+  }
+}
+
+/* After an add: "✓ Pure Pack נוסף לעגלה", the cart's total, "לעגלה" and "המשך קנייה". */
+.jp-success {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.75rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+
+.jp-success__badge {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--jp-mint);
+  color: var(--jp-mint-ink);
+  animation: jp-pop 320ms var(--ease-out) both;
+}
+
+.jp-success__badge .icon {
+  stroke-width: 3;
+}
+
+@keyframes jp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.jp-success__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.jp-success__title:focus {
+  outline: none;
+}
+
+.jp-success__total {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-body);
+}
+
+.jp-success__total span {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
+.jp-success__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  width: min(100%, 26rem);
+  margin-block-start: 0.5rem;
+}
+
+.jp-success__actions .button {
+  min-height: 3rem;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.jp-dialog[data-view="success"] {
+  width: min(32rem, calc(100% - 2rem));
+}
+
+/* Phones: a full screen sheet. Each pack is a row (picture, name, price, "בנפרד", saving) with its own button; a tap on
+   the row opens its items. The highlighted row starts open. */
+@media (max-width: 767px) {
+  .jp-dialog,
+  .jp-dialog[data-view="success"] {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  @keyframes jp-in {
+    from {
+      opacity: 0;
+      transform: translateY(32px);
+    }
+  }
+
+  .jp-dialog__frame {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .jp-dialog__added {
+    padding: 0.625rem 1rem;
+    padding-inline-end: 3.75rem;
+    font-size: var(--text-md);
+  }
+
+  .jp-dialog__head {
+    padding: 0.75rem 1rem 0.625rem;
+    padding-inline-end: 3.75rem;
+    border-block-end: 1px solid var(--jp-line);
+  }
+
+  .jp-dialog__added:not([hidden]) + .jp-dialog__head {
+    padding-inline-end: 1rem;
+  }
+
+  .jp-dialog__added:not([hidden]) + .jp-dialog__head .jp-dialog__close {
+    inset-block-start: -2.5rem;
+    inset-inline-end: 0.375rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .jp-dialog__title {
+    font-size: 1.25rem;
+  }
+
+  .jp-dialog__fits {
+    font-size: var(--text-xs);
+  }
+
+  .jp-dialog__hook {
+    margin-block-start: 0.25rem;
+    font-size: var(--text-sm);
+  }
+
+  .jp-dialog__close {
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+  }
+
+  .jp-dialog__body {
+    padding: 1.125rem 0.75rem 0.75rem;
+  }
+
+  .jp-dialog__cards {
+    gap: 0.75rem;
+  }
+
+  .jp-dialog__foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+    padding: 0.625rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .jp-dialog__note {
+    text-align: center;
+    font-size: var(--text-xs);
+  }
+
+  /* A row. */
+  .jp-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    grid-template-areas:
+      "toggle add"
+      "more more";
+    align-items: center;
+  }
+
+  .jp-card__head {
+    display: none;
+  }
+
+  .jp-card__toggle {
+    grid-area: toggle;
+    display: grid;
+    grid-template-columns: 3.5rem auto minmax(0, 1fr);
+    grid-template-areas:
+      "media name chev"
+      "media prices prices"
+      "media save save";
+    align-items: center;
+    justify-items: start;
+    gap: 0.0625rem 0.625rem;
+    min-height: var(--tap-target);
+    padding: 0.625rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .jp-card--best .jp-card__toggle {
+    padding-block-start: 0.875rem;
+  }
+
+  /* The row's picture: the case's own photo. */
+  .jp-card__toggle .jp-card__media {
+    width: 3.5rem;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 10px;
+  }
+
+  .jp-card__toggle .jp-shots--thumb {
+    border-radius: 10px;
+  }
+
+  .jp-card__toggle .jp-shot--main {
+    width: 100%;
+    height: 100%;
+    padding: 0.125rem;
+    border-radius: 7px;
+  }
+
+  .jp-card__toggle .jp-card__name {
+    font-size: var(--text-lg);
+  }
+
+  .jp-card__chevron {
+    grid-area: chev;
+    color: var(--color-muted);
+    transition: transform var(--duration-fast);
+  }
+
+  .jp-card.is-open .jp-card__chevron {
+    transform: rotate(180deg);
+  }
+
+  .jp-card__toggle .jp-card__price {
+    font-size: 1.25rem;
+  }
+
+  .jp-card__toggle .jp-card__apart {
+    font-size: var(--text-xs);
+  }
+
+  .jp-card__toggle .jp-card__save {
+    padding: 0.0625rem 0.5rem;
+    font-size: var(--text-xs);
+  }
+
+  .jp-card__add {
+    grid-area: add;
+    align-self: center;
+    min-height: var(--tap-target);
+    margin: 0 0.625rem 0 0;
+    margin-inline: 0 0.625rem;
+    padding: 0 0.75rem;
+    font-size: var(--text-md);
+  }
+
+  .jp-card--best .jp-card__add {
+    margin-block-start: 0.25rem;
+  }
+
+  .jp-card__more {
+    grid-area: more;
+    display: none;
+    padding: 0 0.75rem 0.25rem;
+  }
+
+  .jp-card.is-open .jp-card__more {
+    display: grid;
+  }
+
+  .jp-card.is-open .jp-card__more .jp-card__media--wide {
+    display: block;
+    aspect-ratio: 2 / 1;
+    margin: 0.125rem 0 0.25rem;
+  }
+
+  .jp-card__checks {
+    gap: 0.25rem;
+    padding-block-start: 0.5rem;
+  }
+
+  .jp-check {
+    font-size: var(--text-sm);
+  }
+
+  .jp-card__badge {
+    inset-inline: 0.75rem auto;
+    margin-inline: 0;
+    inset-block-start: -0.75rem;
+    padding: 0.125rem 0.75rem;
+    font-size: var(--text-sm);
+  }
+
+  .jp-success {
+    align-content: center;
+    flex: 1 1 auto;
+  }
+
+  .jp-success__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jp-banner,
+  .jp-card,
+  .jp-card__chevron {
+    transition: none;
+  }
+
+  .jp-banner:hover,
+  .jp-card:hover {
+    transform: none !important;
+  }
+
+  .jp-dialog[open],
+  .jp-dialog[open]::backdrop,
+  .jp-success__badge {
+    animation: none;
+  }
+}

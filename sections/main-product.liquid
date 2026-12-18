@@ -216,6 +216,17 @@
           {%- endunless -%}
         </div>
         {%- comment -%}
+          "חבילת אביזרים" (snippets/joy-packs): a banner right under the buttons that opens the packs dialog, on a
+          phone with custom.joy_packs and the theme setting on. Outside the [data-swap] regions: a variant change
+          never replaces it (the packs fit the model, not the colour or the storage).
+        {%- endcomment -%}
+        {%- capture packs_html -%}
+          {%- render 'joy-packs', product: product, variant: current_variant, uid: section.id -%}
+        {%- endcapture -%}
+        {%- if packs_html != blank -%}
+          <div class="product-block product-block--packs">{{ packs_html }}</div>
+        {%- endif -%}
+        {%- comment -%}
           "דרופשיפינג": the way to the customer, payments, warranty and trust (snippets/dropship-pdp), its own row
           under the price and the buttons (at 1200+ they share one row).
         {%- endcomment -%}

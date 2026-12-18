@@ -1,0 +1,1291 @@
+{
+ "_source": "deliverables/joy/bundles-proposal-2026-12-18.csv (items by barcode; national pack prices 223 / 258 / 317, Eilat × 1.18 rounded). Every variant was read from the national storefront (joymobile.co.il/products/<handle>.js) on 2026-12-18: ids, titles, prices (with VAT), availability and photos are real.",
+ "models": {
+  "iPhone 17": {
+   "product": {
+    "id": 9100000001,
+    "handle": "apple-iphone-17",
+    "title": "Apple iPhone 17 256GB",
+    "vendor": "Apple"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640620417393,
+        "role": "case",
+        "label": "כיסוי שקוף GripCase"
+       },
+       {
+        "variant": 67640511594865,
+        "role": "screen",
+        "label": "זכוכית מגן PureGear"
+       },
+       {
+        "variant": 67640526406001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640437899633,
+        "role": "charger",
+        "label": "מטען Apple 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640462737777,
+        "role": "case",
+        "label": "כיסוי PureGear עם MagSafe"
+       },
+       {
+        "variant": 67640535482737,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640526406001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67887786131825,
+        "role": "case",
+        "label": "כיסוי OtterBox שקוף עמיד לנפילות"
+       },
+       {
+        "variant": 67640535482737,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640526406001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "iPhone 17 Pro": {
+   "product": {
+    "id": 9100000002,
+    "handle": "apple-iphone-17-pro",
+    "title": "Apple iPhone 17 Pro 256GB",
+    "vendor": "Apple"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640620482929,
+        "role": "case",
+        "label": "כיסוי שקוף GripCase"
+       },
+       {
+        "variant": 67640511693169,
+        "role": "screen",
+        "label": "זכוכית מגן PureGear"
+       },
+       {
+        "variant": 67640527356273,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials SafeSnap"
+       },
+       {
+        "variant": 67640437899633,
+        "role": "charger",
+        "label": "מטען Apple 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640462803313,
+        "role": "case",
+        "label": "כיסוי PureGear עם MagSafe"
+       },
+       {
+        "variant": 67640535482737,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640527356273,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67887824798065,
+        "role": "case",
+        "label": "כיסוי OtterBox שקוף עמיד לנפילות"
+       },
+       {
+        "variant": 67640535482737,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640527356273,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "iPhone 17 Pro Max": {
+   "product": {
+    "id": 9100000003,
+    "handle": "apple-iphone-17-pro-max",
+    "title": "Apple iPhone 17 Pro Max 256GB",
+    "vendor": "Apple"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640620548465,
+        "role": "case",
+        "label": "כיסוי שקוף GripCase"
+       },
+       {
+        "variant": 67640511725937,
+        "role": "screen",
+        "label": "זכוכית מגן PureGear"
+       },
+       {
+        "variant": 67640527421809,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials SafeSnap"
+       },
+       {
+        "variant": 67640437899633,
+        "role": "charger",
+        "label": "מטען Apple 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640462868849,
+        "role": "case",
+        "label": "כיסוי PureGear עם MagSafe"
+       },
+       {
+        "variant": 67640535646577,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640527421809,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67887830696305,
+        "role": "case",
+        "label": "כיסוי OtterBox שקוף עמיד לנפילות"
+       },
+       {
+        "variant": 67640535646577,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640527421809,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "iPhone 18 Pro": {
+   "product": {
+    "id": 9100000004,
+    "handle": "apple-iphone-18-pro",
+    "title": "Apple iPhone 18 Pro 256GB",
+    "vendor": "Apple"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640433475953,
+        "role": "case",
+        "label": "כיסוי שקוף JoyShell"
+       },
+       {
+        "variant": 67640433574257,
+        "role": "screen",
+        "label": "זכוכית מגן JoyShell"
+       },
+       {
+        "variant": 67640536138097,
+        "role": "lens",
+        "label": "מגן מצלמה מלא Essentials SafeSnap"
+       },
+       {
+        "variant": 67640437899633,
+        "role": "charger",
+        "label": "מטען Apple 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640538956145,
+        "role": "case",
+        "label": "כיסוי PureGear עם מגנטים"
+       },
+       {
+        "variant": 67640535482737,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640536138097,
+        "role": "lens",
+        "label": "מגן מצלמה מלא Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67887824798065,
+        "role": "case",
+        "label": "כיסוי OtterBox שקוף עמיד לנפילות"
+       },
+       {
+        "variant": 67640535482737,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640536138097,
+        "role": "lens",
+        "label": "מגן מצלמה מלא Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "iPhone 18 Pro Max": {
+   "product": {
+    "id": 9100000005,
+    "handle": "apple-iphone-18-pro-max",
+    "title": "Apple iPhone 18 Pro Max 256GB",
+    "vendor": "Apple"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640433443185,
+        "role": "case",
+        "label": "כיסוי שקוף JoyShell"
+       },
+       {
+        "variant": 67640433508721,
+        "role": "screen",
+        "label": "זכוכית מגן JoyShell"
+       },
+       {
+        "variant": 67640536367473,
+        "role": "lens",
+        "label": "מגן מצלמה מלא Essentials SafeSnap"
+       },
+       {
+        "variant": 67640437899633,
+        "role": "charger",
+        "label": "מטען Apple 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640539021681,
+        "role": "case",
+        "label": "כיסוי PureGear עם מגנטים"
+       },
+       {
+        "variant": 67640535646577,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640536367473,
+        "role": "lens",
+        "label": "מגן מצלמה מלא Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67887830696305,
+        "role": "case",
+        "label": "כיסוי OtterBox שקוף עמיד לנפילות"
+       },
+       {
+        "variant": 67640535646577,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640536367473,
+        "role": "lens",
+        "label": "מגן מצלמה מלא Essentials SafeSnap"
+       },
+       {
+        "variant": 69530047742321,
+        "role": "charger",
+        "label": "מטען מהיר Apple 40W"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Galaxy S26": {
+   "product": {
+    "id": 9100000006,
+    "handle": "samsung-galaxy-s26",
+    "title": "Samsung Galaxy S26 256GB",
+    "vendor": "Samsung"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640462999921,
+        "role": "case",
+        "label": "כיסוי PureGear עם מגנטים"
+       },
+       {
+        "variant": 67640529322353,
+        "role": "screen",
+        "label": "זכוכית מגן Essentials"
+       },
+       {
+        "variant": 67640530502001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640529912177,
+        "role": "charger",
+        "label": "מטען Essentials 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640462999921,
+        "role": "case",
+        "label": "כיסוי PureGear עם מגנטים"
+       },
+       {
+        "variant": 67640530108785,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640530502001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640494260593,
+        "role": "charger",
+        "label": "מטען מהיר 35W עם כבל"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67648507281777,
+        "role": "case",
+        "label": "כיסוי OtterBox שחור עמיד לנפילות"
+       },
+       {
+        "variant": 67640530108785,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640530502001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640494260593,
+        "role": "charger",
+        "label": "מטען מהיר 35W עם כבל"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Galaxy S26+": {
+   "product": {
+    "id": 9100000007,
+    "handle": "samsung-galaxy-s26-plus",
+    "title": "Samsung Galaxy S26+ 256GB",
+    "vendor": "Samsung"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640463065457,
+        "role": "case",
+        "label": "כיסוי PureGear שקוף"
+       },
+       {
+        "variant": 67640529387889,
+        "role": "screen",
+        "label": "זכוכית מגן Essentials"
+       },
+       {
+        "variant": 67640530502001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640529912177,
+        "role": "charger",
+        "label": "מטען Essentials 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640463065457,
+        "role": "case",
+        "label": "כיסוי PureGear שקוף"
+       },
+       {
+        "variant": 67640530141553,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640530502001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640494260593,
+        "role": "charger",
+        "label": "מטען מהיר 35W עם כבל"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67648507445617,
+        "role": "case",
+        "label": "כיסוי OtterBox שחור עמיד לנפילות"
+       },
+       {
+        "variant": 67640530141553,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640530502001,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640494260593,
+        "role": "charger",
+        "label": "מטען מהיר 35W עם כבל"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Galaxy S26 Ultra": {
+   "product": {
+    "id": 9100000008,
+    "handle": "samsung-galaxy-s26-ultra",
+    "title": "Samsung Galaxy S26 Ultra 256GB",
+    "vendor": "Samsung"
+   },
+   "joy_packs": {
+    "version": 1,
+    "hook": "בקופסה אין מטען, כיסוי או מגן מסך",
+    "packs": [
+     {
+      "key": "joy",
+      "name": "Joy Pack",
+      "price": 223,
+      "items": [
+       {
+        "variant": 67640463130993,
+        "role": "case",
+        "label": "כיסוי PureGear עם מגנטים"
+       },
+       {
+        "variant": 67640529650033,
+        "role": "screen",
+        "label": "זכוכית מגן Essentials"
+       },
+       {
+        "variant": 67640530731377,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640529912177,
+        "role": "charger",
+        "label": "מטען Essentials 20W"
+       }
+      ]
+     },
+     {
+      "key": "pure",
+      "name": "Pure Pack",
+      "price": 258,
+      "items": [
+       {
+        "variant": 67640463130993,
+        "role": "case",
+        "label": "כיסוי PureGear עם מגנטים"
+       },
+       {
+        "variant": 67640530207089,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640530731377,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640494260593,
+        "role": "charger",
+        "label": "מטען מהיר 35W עם כבל"
+       }
+      ],
+      "highlight": true
+     },
+     {
+      "key": "premium",
+      "name": "Premium Pack",
+      "price": 317,
+      "items": [
+       {
+        "variant": 67640559632753,
+        "role": "case",
+        "label": "כיסוי OtterBox שקוף עמיד לנפילות"
+       },
+       {
+        "variant": 67640530207089,
+        "role": "screen",
+        "label": "זכוכית מלאה PureGear"
+       },
+       {
+        "variant": 67640530731377,
+        "role": "lens",
+        "label": "מגן מצלמה Essentials"
+       },
+       {
+        "variant": 67640494260593,
+        "role": "charger",
+        "label": "מטען מהיר 35W עם כבל"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "variants": [
+  {
+   "id": 67640620417393,
+   "barcode": "7290120600782",
+   "handle": "gripcase-iphone17-7290120600782",
+   "product_title": "כיסוי שקוף GripCase ל-iPhone 17",
+   "variant_title": null,
+   "vendor": "GripCase",
+   "price": 7100,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/7290120600782.png?v=1793009934",
+   "live": true
+  },
+  {
+   "id": 67640511594865,
+   "barcode": "733045359078",
+   "handle": "pg-screenprotector-g-iphone17-clear-black-733045359078",
+   "product_title": "מגן מסך זכוכית PureGear ל-iPhone 17 שקוף/שחור",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 8300,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/51fXH6-ZCmL._AC_SL1200.jpg?v=1792096552",
+   "live": true
+  },
+  {
+   "id": 67640526406001,
+   "barcode": "733045359566",
+   "handle": "essentials-cameraglass-iphone17-733045359566",
+   "product_title": "מגן עדשות מצלמה זכוכית ל-iPhone 17 Essentials",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 3500,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/733045359566.jpg?v=1793807783",
+   "live": true
+  },
+  {
+   "id": 67640437899633,
+   "barcode": "34780000000",
+   "handle": "apple-wallcharger-20w-typec-s-34780000000",
+   "product_title": "מטען קיר Apple 20W USB-C – יבוא מקביל",
+   "variant_title": null,
+   "vendor": "Apple",
+   "price": 11700,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/MHJE3.jpg?v=1792098954",
+   "live": true
+  },
+  {
+   "id": 67640462737777,
+   "barcode": "709347679305",
+   "handle": "puregear-hardshell-iphone17-709347679305",
+   "product_title": "כיסוי לאייפון 17 תומך MagSafe עם במפרים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-67fe7feceaef39ce661c.jpg?v=1792671328",
+   "live": true
+  },
+  {
+   "id": 67640535482737,
+   "barcode": "733045361378",
+   "handle": "puregear-screenprotector-g-f-iphone16-17-18pro-17-733045361378",
+   "product_title": "מגן מסך זכוכית מלא PureGear ל-iPhone 16/17/18 Pro/17",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 11800,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/51or0-YlrXL._AC_SL1200_533bdf12-c903-46f4-a450-5afadd2a3310.jpg?v=1792096664",
+   "live": true
+  },
+  {
+   "id": 69530047742321,
+   "barcode": "195950674200",
+   "handle": "apple-dynamic-power-adapter-40-60w-usb-c-charger",
+   "product_title": "מטען קיר Apple Dynamic Power Adapter 40-60W USB-C – יבוא מקביל",
+   "variant_title": null,
+   "vendor": "Apple",
+   "price": 17700,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/MGKN4.jpg?v=1797320110",
+   "live": true
+  },
+  {
+   "id": 67887786131825,
+   "barcode": "840434730087",
+   "handle": "otterbox-react-iphone17-black-840434730247",
+   "product_title": "כיסוי OtterBox React ל-iPhone 17",
+   "variant_title": "שקוף",
+   "vendor": "OtterBox",
+   "price": 16400,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/react-ipha25-clear-1_6cd9c996-acfe-4fdf-ba9a-c8906e915d6f.png?v=1792098263",
+   "live": true
+  },
+  {
+   "id": 67640620482929,
+   "barcode": "7290120600799",
+   "handle": "gripcase-iphone17pro-7290120600799",
+   "product_title": "כיסוי שקוף GripCase ל-iPhone 17 Pro",
+   "variant_title": null,
+   "vendor": "GripCase",
+   "price": 7100,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/7290120600799.png?v=1793009998",
+   "live": true
+  },
+  {
+   "id": 67640511693169,
+   "barcode": "733045359085",
+   "handle": "pg-screenprotector-g-iphone17pro-clear-black-733045359085",
+   "product_title": "מגן מסך זכוכית PureGear ל-iPhone 17 Pro שקוף/שחור",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 8300,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/51or0-YlrXL._AC_SL1200.jpg?v=1792096553",
+   "live": true
+  },
+  {
+   "id": 67640527356273,
+   "barcode": "733045360005",
+   "handle": "essentials-cameraglass-iphone17pro-733045360005",
+   "product_title": "מגן מצלמה לאייפון 17 פרו Essentials SafeSnap",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 3500,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-47d5b6412f89fe0869c2.jpg?v=1792671319",
+   "live": true
+  },
+  {
+   "id": 67640462803313,
+   "barcode": "709347679329",
+   "handle": "puregear-hardshell-iphone17pro-709347679329",
+   "product_title": "כיסוי לאייפון 17 פרו תומך MagSafe עם במפרים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-1b397cff273480c58c96.jpg?v=1792671291",
+   "live": true
+  },
+  {
+   "id": 67887824798065,
+   "barcode": "840434730162",
+   "handle": "otterbox-react-iphone17pro-black-840434730360",
+   "product_title": "כיסוי OtterBox React ל-iPhone 17 Pro",
+   "variant_title": "שקוף",
+   "vendor": "OtterBox",
+   "price": 16400,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/react-iphc25-clear-1.png?v=1792098264",
+   "live": true
+  },
+  {
+   "id": 67640620548465,
+   "barcode": "7290120600812",
+   "handle": "gripcase-iphone17promax-7290120600812",
+   "product_title": "כיסוי שקוף GripCase ל-iPhone 17 Pro Max",
+   "variant_title": null,
+   "vendor": "GripCase",
+   "price": 7100,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/7290120600812.png?v=1793010042",
+   "live": true
+  },
+  {
+   "id": 67640511725937,
+   "barcode": "733045359092",
+   "handle": "pg-screenprotector-g-iphone17promax-clear-black-733045359092",
+   "product_title": "מגן מסך זכוכית PureGear ל-iPhone 17 Pro Max שקוף/שחור",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 8300,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/51or0-YlrXL._AC_SL1200_b02139f7-433d-4f98-aa69-192f5cfff78a.jpg?v=1792096553",
+   "live": true
+  },
+  {
+   "id": 67640527421809,
+   "barcode": "733045360012",
+   "handle": "essentials-cameraglass-iphone17promax-733045360012",
+   "product_title": "מגן מצלמה לאייפון 17 פרו מקס Essentials SafeSnap",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 3500,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-e8d733288f86962f82f9.jpg?v=1792671280",
+   "live": true
+  },
+  {
+   "id": 67640462868849,
+   "barcode": "709347679336",
+   "handle": "puregear-hardshell-iphone17promax-709347679336",
+   "product_title": "כיסוי לאייפון 17 פרו מקס תומך MagSafe עם במפרים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-61fc2c9032b8c98b69c4.jpg?v=1792671310",
+   "live": true
+  },
+  {
+   "id": 67640535646577,
+   "barcode": "733045361385",
+   "handle": "puregear-screenprotector-g-f-iphone16-17-18promax-733045361385",
+   "product_title": "מגן מסך זכוכית מלא PureGear ל-iPhone 16/17/18 Pro Max",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 11800,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/51or0-YlrXL._AC_SL1200_e0f31b79-a230-4de0-bf14-81cf1a9f2a88.jpg?v=1792096665",
+   "live": true
+  },
+  {
+   "id": 67887830696305,
+   "barcode": "840434730209",
+   "handle": "otterbox-react-iphone17promax-black-840434730421",
+   "product_title": "כיסוי OtterBox React ל-iPhone 17 Pro Max",
+   "variant_title": "שקוף",
+   "vendor": "OtterBox",
+   "price": 16400,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/react-iphd25-clear-1_1d1a0c85-27e4-4108-9b94-b84add18450d.png?v=1792098265",
+   "live": true
+  },
+  {
+   "id": 67640433475953,
+   "barcode": "347540056",
+   "handle": "iphone18pro-joyshell-347540056",
+   "product_title": "כיסוי JoyShell ל-iPhone 18 Pro שקוף",
+   "variant_title": null,
+   "vendor": "JoyShell",
+   "price": 8100,
+   "available": true,
+   "image": null,
+   "live": true
+  },
+  {
+   "id": 67640433574257,
+   "barcode": "347540058",
+   "handle": "iphone18pro-joyshell-347540058",
+   "product_title": "מגן מסך זכוכית JoyShell ל-iPhone 18 Pro",
+   "variant_title": null,
+   "vendor": "JoyShell",
+   "price": 8300,
+   "available": true,
+   "image": null,
+   "live": true
+  },
+  {
+   "id": 67640536138097,
+   "barcode": "733045361866",
+   "handle": "essentials-cameraglass-iphone18pro-733045361866",
+   "product_title": "מגן מלא למצלמה לאייפון 18 פרו קשיח Essentials SafeSnap Full Camera Protector",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 3500,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-cc62bf45d6de369dd1b0.jpg?v=1792671271",
+   "live": true
+  },
+  {
+   "id": 67640538956145,
+   "barcode": "786302301921",
+   "handle": "puregear-hardshell-iphone17-18pro-786302301921",
+   "product_title": "כיסוי לאייפון 18 פרו עם מגנטים ובמפרים בולמי זעזועים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-0449fe1e6058d5c0cb1e.jpg?v=1792671344",
+   "live": true
+  },
+  {
+   "id": 67640433443185,
+   "barcode": "347540055",
+   "handle": "iphone18promax-joyshell-347540055",
+   "product_title": "כיסוי JoyShell ל-iPhone 18 Pro Max שקוף",
+   "variant_title": null,
+   "vendor": "JoyShell",
+   "price": 8100,
+   "available": true,
+   "image": null,
+   "live": true
+  },
+  {
+   "id": 67640433508721,
+   "barcode": "347540057",
+   "handle": "iphone18promax-joyshell-347540057",
+   "product_title": "מגן מסך זכוכית JoyShell ל-iPhone 18 Pro Max",
+   "variant_title": null,
+   "vendor": "JoyShell",
+   "price": 8300,
+   "available": true,
+   "image": null,
+   "live": true
+  },
+  {
+   "id": 67640536367473,
+   "barcode": "733045361880",
+   "handle": "essentials-cameraglass-iphone18promax-733045361880",
+   "product_title": "מגן מלא למצלמה לאייפון 18 פרו מקס קשיח Essentials SafeSnap Full Camera Protector",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 3500,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-ab71ed1eeaf92a95d329.jpg?v=1792671253",
+   "live": true
+  },
+  {
+   "id": 67640539021681,
+   "barcode": "786302301938",
+   "handle": "puregear-hardshell-iphone17-18promax-786302301938",
+   "product_title": "כיסוי לאייפון 18 פרו מקס עם מגנטים ובמפרים בולמי זעזועים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-16decdd589df3e80c45b.jpg?v=1792671267",
+   "live": true
+  },
+  {
+   "id": 67640462999921,
+   "barcode": "709347679503",
+   "handle": "puregear-hardshell-galaxys26-709347679503",
+   "product_title": "כיסוי לגלקסי S26 עם מגנטים ובמפרים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-ecd59f8bc1b2f04a72ce.jpg?v=1792671365",
+   "live": true
+  },
+  {
+   "id": 67640529322353,
+   "barcode": "733045360210",
+   "handle": "essentials-screenprotector-g-galaxys26-733045360210",
+   "product_title": "מגן מסך לגלקסי S26 זכוכית Essentials Glass",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 5900,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-6517aa9d265e8d06511d.jpg?v=1792671262",
+   "live": true
+  },
+  {
+   "id": 67640530502001,
+   "barcode": "733045360661",
+   "handle": "essentials-lensprotector-galaxys26-26plus-733045360661",
+   "product_title": "מגן עדשות מצלמה ל-Galaxy S26/S26+ Essentials",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 4700,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/jm86k-jm-8956484.jpg?v=1791220055",
+   "live": true
+  },
+  {
+   "id": 67640529912177,
+   "barcode": "733045360302",
+   "handle": "essentials-wallcharger-20w-usb-c-port-733045360302",
+   "product_title": "ראש מטען בית בהספק 20 וואט Essentials",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 9200,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-0d0701588900491a9054.jpg?v=1792671305",
+   "live": true
+  },
+  {
+   "id": 67640530108785,
+   "barcode": "733045360357",
+   "handle": "puregear-screenprotector-g-f-galaxys26-733045360357",
+   "product_title": "מגן מסך זכוכית מלא PureGear ל-Galaxy S26",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 11800,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/41NwyOJZtAL._AC_SL1200.jpg?v=1792096662",
+   "live": true
+  },
+  {
+   "id": 67640494260593,
+   "barcode": "733045355063",
+   "handle": "puregear-typec-35w-733045355063",
+   "product_title": "ראש מטען וכבל USB-C PureGear 35W שחור",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 11800,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/733045355063.jpg?v=1793808914",
+   "live": true
+  },
+  {
+   "id": 67648507281777,
+   "barcode": "840434746484",
+   "handle": "otterbox-react-galaxy-s26-case",
+   "product_title": "כיסוי OtterBox React ל-Galaxy S26",
+   "variant_title": "שחור",
+   "vendor": "OtterBox",
+   "price": 16400,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/jm86k-jm-8956384.jpg?v=1791220389",
+   "live": true
+  },
+  {
+   "id": 67640463065457,
+   "barcode": "709347679510",
+   "handle": "puregear-hardshell-galaxys26plus-709347679510",
+   "product_title": "כיסוי PureGear Hard Shell ל-Galaxy S26+ שקוף",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/d653ca7b7f5e28cfeef23e97d4ab65c2_46b3c34e-b112-46b5-a97e-7929872e0e71.jpg?v=1791219536",
+   "live": true
+  },
+  {
+   "id": 67640529387889,
+   "barcode": "733045360227",
+   "handle": "essentials-screenprotector-g-galaxys26plus-733045360227",
+   "product_title": "מגן מסך לגלקסי S26 פלוס זכוכית Essentials Glass",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 5900,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-6517aa9d265e8d06511d_f0c6078d-2588-4d18-b443-d9e743f919ad.jpg?v=1792671333",
+   "live": true
+  },
+  {
+   "id": 67640530141553,
+   "barcode": "733045360364",
+   "handle": "puregear-screenprotector-g-f-galaxys26plus-733045360364",
+   "product_title": "מגן מסך זכוכית מלא PureGear ל-Galaxy S26+",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 11800,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/41NwyOJZtAL._AC_SL1200_3d7bbb86-9288-456e-9959-ff5d4e78e98d.jpg?v=1792096664",
+   "live": true
+  },
+  {
+   "id": 67648507445617,
+   "barcode": "840434746507",
+   "handle": "otterbox-react-galaxy-s26-plus-case",
+   "product_title": "כיסוי OtterBox React ל-Galaxy S26+",
+   "variant_title": "שחור",
+   "vendor": "OtterBox",
+   "price": 16400,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/jm86k-jm-8956474.jpg?v=1791220394",
+   "live": true
+  },
+  {
+   "id": 67640463130993,
+   "barcode": "709347679527",
+   "handle": "puregear-hardshell-galaxys26ultra-709347679527",
+   "product_title": "כיסוי לגלקסי S26 אולטרה עם מגנטים ובמפרים PureGear Hard Shell",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 14000,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-6d1c1350caaef705e763.jpg?v=1792671356",
+   "live": true
+  },
+  {
+   "id": 67640529650033,
+   "barcode": "733045360234",
+   "handle": "essentials-screenprotector-g-galaxys26ultra-733045360234",
+   "product_title": "מגן מסך לגלקסי S26 אולטרה זכוכית Essentials Glass",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 5900,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/joymobile-e2274405f4058253e6e3.jpg?v=1792671285",
+   "live": true
+  },
+  {
+   "id": 67640530731377,
+   "barcode": "733045360678",
+   "handle": "essentials-lensprotector-galaxys26ultra-733045360678",
+   "product_title": "מגן עדשות מצלמה ל-Galaxy S26 Ultra Essentials",
+   "variant_title": null,
+   "vendor": "Essentials",
+   "price": 4700,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/jm86k-jm-8956535.jpg?v=1791220055",
+   "live": true
+  },
+  {
+   "id": 67640530207089,
+   "barcode": "733045360371",
+   "handle": "puregear-screenprotector-g-f-galaxys26ultra-733045360371",
+   "product_title": "מגן מסך זכוכית מלא PureGear ל-Galaxy S26 Ultra",
+   "variant_title": null,
+   "vendor": "PureGear",
+   "price": 11800,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/41KJ0tsBnGL._AC_SL1200.jpg?v=1792096664",
+   "live": true
+  },
+  {
+   "id": 67640559632753,
+   "barcode": "840434746347",
+   "handle": "otterbox-react-galaxys26ultra-840434746347",
+   "product_title": "כיסוי OtterBox React ל-Galaxy S26 Ultra שקוף",
+   "variant_title": null,
+   "vendor": "OtterBox",
+   "price": 16400,
+   "available": true,
+   "image": "https://cdn.shopify.com/s/files/1/1085/9459/4161/files/GalaxyS26Ultra_react_clear_d_split.png?v=1792098947",
+   "live": true
+  }
+ ]
+}
