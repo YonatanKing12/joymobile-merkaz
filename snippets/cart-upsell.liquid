@@ -209,7 +209,8 @@
             continue
           endif
           assign cu_order = forloop.index | plus: 100
-          assign cu_ranked = cu_ranked | append: cu_rank | append: '-' | append: cu_order | append: '~' | append: cu_need | append: '|' | append: cu_group | append: '@@@'
+          assign cu_group_safe = cu_group | remove: '@@@'
+          assign cu_ranked = cu_ranked | append: cu_rank | append: '-' | append: cu_order | append: '~' | append: cu_need | append: '|' | append: cu_group_safe | append: '@@@'
         endfor
         assign cu_sorted = cu_ranked | split: '@@@' | sort
         assign cu_taken = 0

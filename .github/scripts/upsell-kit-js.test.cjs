@@ -118,7 +118,7 @@ test("buy now test, control arm: no sheet, the device line carries _rec_exp and 
   assert.ok(events.some((e) => e.name === "rec_exposure" && e.payload.exp === "buynow_sheet:control"));
 });
 
-test("buy now test, sheet arm: the sheet opens once; chosen rows go in with buynow_sheet; a skip sends nothing extra", async () => {
+test("buy now test, sheet arm: the sheet opens once; chosen rows go in with buynow_sheet; one exposure a session", async () => {
   const { window, host, c, events } = await mount({ settings: { buynow_sheet_enabled: true, buynow_sheet_split: 100 } });
   const pending = host.beforeCheckout();
   const sheet = window.document.querySelector("[data-pa-sheet]");
@@ -133,18 +133,54 @@ test("buy now test, sheet arm: the sheet opens once; chosen rows go in with buyn
   assert.equal(result.extras[0].properties._rec_slot, "buynow_sheet");
   assert.equal(result.extras[0].properties._rec_exp, "buynow_sheet:sheet");
   assert.deepEqual(result.deviceProps, { _rec_exp: "buynow_sheet:sheet" });
-  // Shown once a session: the next press goes straight on, still in its arm.
+  // Shown once a session: the next press goes straight on, still in its arm, and is not a second exposure.
   assert.deepEqual(await host.beforeCheckout(), { extras: [], deviceProps: { _rec_exp: "buynow_sheet:sheet" } });
-  window.sessionStorage.clear();
-  const again = host.beforeCheckout();
-  sheet.querySelector("[data-pa-sheet-skip]").click();
-  assert.deepEqual(await again, { extras: [], deviceProps: { _rec_exp: "buynow_sheet:sheet" } });
-  assert.ok(events.some((e) => e.name === "rec_skip"));
-  // Closing it keeps the shopper on the page.
-  window.sessionStorage.clear();
-  const closed = host.beforeCheckout();
-  sheet.querySelector("[data-pa-sheet-close]").click();
-  assert.equal(await closed, null);
+  assert.equal(events.filter((e) => e.name === "rec_exposure").length, 1);
+});
+
+for (const how of ["skip", "close", "escape", "backdrop"]) {
+  test(`buy now test, sheet arm: ${how} goes on to checkout without accessories`, async () => {
+    const { window, host, events } = await mount({ settings: { buynow_sheet_enabled: true, buynow_sheet_split: 100 } });
+    const pending = host.beforeCheckout();
+    const sheet = window.document.querySelector("[data-pa-sheet]");
+    if (how === "skip") sheet.querySelector("[data-pa-sheet-skip]").click();
+    else if (how === "close") sheet.querySelector("[data-pa-sheet-close]").click();
+    else if (how === "backdrop") sheet.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    else sheet.dispatchEvent(new window.Event("cancel", { cancelable: true }));
+    assert.deepEqual(await pending, { extras: [], deviceProps: { _rec_exp: "buynow_sheet:sheet" } });
+    assert.equal(sheet.hasAttribute("open"), false);
+    assert.ok(events.some((e) => e.name === "rec_skip"));
+  });
+}
+
+test("buy now test: blocked storage still shows the sheet once a page view and logs one exposure", async () => {
+  const { window, host, events } = await mount({ settings: { buynow_sheet_enabled: true, buynow_sheet_split: 100 } });
+  const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
+  Object.defineProperty(globalThis, "sessionStorage", { value: blocked, configurable: true });
+  Object.defineProperty(globalThis, "localStorage", { value: blocked, configurable: true });
+  const first = host.beforeCheckout();
+  window.document.querySelector("[data-pa-sheet-skip]").click();
+  await first;
+  assert.deepEqual(await host.beforeCheckout(), { extras: [], deviceProps: { _rec_exp: "buynow_sheet:sheet" } });
+  assert.deepEqual(await host.beforeCheckout(), { extras: [], deviceProps: { _rec_exp: "buynow_sheet:sheet" } });
+  assert.equal(events.filter((e) => e.name === "rec_exposure").length, 1);
+});
+
+test("buy now test: a browser without dialog.showModal gets the plain buy now", async () => {
+  const { window, host, events } = await mount({ settings: { buynow_sheet_enabled: true, buynow_sheet_split: 100 } });
+  window.document.querySelector("[data-pa-sheet]").showModal = undefined;
+  assert.deepEqual(await host.beforeCheckout(), { extras: [], deviceProps: {} });
+  assert.equal(events.filter((e) => e.name === "rec_exposure").length, 0);
+});
+
+test("a kit taken off the page stops listening", async () => {
+  const { window, host, rows } = await mount();
+  const all = host.querySelector("[data-pa-kit-all]");
+  host.remove();
+  all.click();
+  rows[0].querySelector("[data-pa-check]").dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.equal(all.getAttribute("aria-pressed"), "false");
+  assert.equal(rows.filter((r) => r.querySelector("[data-pa-check]").checked).length, 0);
 });
 
 test("something ticked on the page: no test, no sheet", async () => {

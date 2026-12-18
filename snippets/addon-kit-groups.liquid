@@ -104,7 +104,7 @@
       assign kg_sort = 10 | plus: kg_rank
     endif
 
-    assign kg_reason = kg_group.reason | strip | strip_newlines | remove: '|' | remove: '#'
+    assign kg_reason = kg_group.reason | strip | strip_newlines | remove: '|' | remove: '#' | remove: '@'
     if kg_reason == blank and kg_need == 'charger' and kg_iphone and kg_kind != 'eco'
       assign kg_reason = 'products.addons.kit.reason_iphone_charger' | t
     endif
@@ -112,13 +112,18 @@
     # A two digit sort key and the group's place in the list keep the original order inside a rank.
     assign kg_order = forloop.index | plus: 100
     assign kg_key = kg_sort | plus: 100 | append: '-' | append: kg_order
-    assign kg_line = kg_key | append: '~' | append: kg_kind | append: '|' | append: kg_need | append: '|' | append: kg_group.label | append: '|' | append: kg_group.word | append: '|' | append: kg_group.tag | append: '|' | append: kg_reason
+    # "@@@" separates the rows below and "|" the fields: neither may come from a group's own text.
+    assign kg_label = kg_group.label | remove: '@' | remove: '|'
+    assign kg_word = kg_group.word | remove: '@' | remove: '|'
+    assign kg_line = kg_key | append: '~' | append: kg_kind | append: '|' | append: kg_need | append: '|' | append: kg_label | append: '|' | append: kg_word | append: '|' | append: kg_group.tag | append: '|' | append: kg_reason
     assign kg_rows = kg_rows | append: kg_line | append: '@@@'
   endfor
 
   assign kg_sorted = kg_rows | split: '@@@' | sort
   for kg_line in kg_sorted
-    assign kg_out = kg_line | split: '~' | last
+    # The sort key is everything up to the first "~"; a "~" in a label or reason stays in the row.
+    assign kg_key_prefix = kg_line | split: '~' | first | append: '~'
+    assign kg_out = kg_line | remove_first: kg_key_prefix
     echo '###' | append: kg_out
   endfor
 -%}

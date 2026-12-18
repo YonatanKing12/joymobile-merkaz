@@ -142,3 +142,48 @@ test("the row under a device page: accessories that fit it, ecosystem first, the
   assert.ok(!cards.includes(c.samsungCharger.handle));
   assert.match(html, /data-rec-slot="related"/);
 });
+
+test("Eilat: every variant the kit can add has its hardware span (else the guard refuses the whole add, the phone too)", () => {
+  const c = catalogue();
+  // A case of nine colours whose first seven are sold out: the variant on offer is the eighth, and its swatches reach past six.
+  const colours = ["שחור", "לבן", "כחול", "ירוק", "אדום", "צהוב", "סגול", "ורוד", "אפור"];
+  const many = accessory("כיסוי צבעוני ל-iPhone 17", ["joy-fit-v1-iphone-17-case"], { price: 11900, vendor: "PureGear", colors: colours, soldOut: [0, 1, 2, 3, 4, 5, 6] });
+  const product = iphone17({ groups: TODAY_GROUPS, products: [c.charger1, c.screen1, many] });
+  const html = render("snippets/product-addons.liquid", {
+    product, variant: product.selected_or_first_available_variant, section_id: "s1",
+    settings: { crm_store: "eilat", eilat_hardware_limit_enabled: true },
+  });
+  const spans = new Set([...html.matchAll(/data-eilat-hardware-variant="(\d+)"/g)].map((m) => m[1]));
+  const addable = new Set([
+    ...[...html.matchAll(/data-pa-variant="(\d+)"/g)].map((m) => m[1]),
+    ...[...html.matchAll(/data-pa-swatch[\s\S]*?data-variant="(\d+)"/g)].map((m) => m[1]),
+  ]);
+  assert.ok(addable.has(String(many.variants[7].id)), "the eighth colour is on offer");
+  for (const id of addable) assert.ok(spans.has(id), `variant ${id} has no hardware span`);
+});
+
+test("a ~ or @ in a group's text does not break the kit rows", () => {
+  const c = catalogue();
+  const product = iphone17({
+    products: Object.values(c),
+    groups: [
+      { label: "מטענים~", word: "מטען@@@", tag: "joy-fit-v1-usb-c-charger", kit: true, reason: "אין~מטען@@@בקופסה" },
+      { label: "מגני מסך", word: "מגן מסך", tag: "joy-fit-v1-iphone-17-screen", kit: true },
+    ],
+  });
+  const groups = render("snippets/addon-kit-groups.liquid", { product }).trim().replace(/^###/, "").split("###").map((l) => l.split("|"));
+  assert.deepEqual(groups.map((g) => g[0]), ["kit", "kit"]);
+  assert.equal(groups[0][1], "charger");
+  assert.equal(groups[0][2], "מטענים~");
+  assert.equal(groups[0][5], "אין~מטעןבקופסה");
+  assert.equal(groups[1][4], "joy-fit-v1-iphone-17-screen");
+});
+
+test("a case with camera protection or wireless charging in its title still covers the case", () => {
+  const need = (text) => render("snippets/addon-need.liquid", { text }).trim();
+  assert.equal(need("כיסוי שקוף ל-iPhone 17 עם הגנה למצלמה"), "case");
+  assert.equal(need("כיסוי MagSafe תומך טעינה אלחוטית"), "case");
+  assert.equal(need("מגן מסך לאייפון 18 פרו זכוכית Essentials Full Cover Glass"), "screen");
+  assert.equal(need("מגן מצלמה לאייפון 17 פרו"), "lens");
+  assert.equal(need("כבל טעינה USB-C"), "cable");
+});

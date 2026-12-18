@@ -55,19 +55,20 @@ engine.registerTag("doc", class extends Tag {
 });
 
 let ids = 1000;
-function accessory(title, tags, { price = 9900, vendor = "Apple", available = true, photo = true, colors } = {}) {
+function accessory(title, tags, { price = 9900, vendor = "Apple", available = true, photo = true, colors, soldOut = [] } = {}) {
   const id = ids++;
   const handle = title.toLowerCase().replace(/[^a-z0-9א-ת]+/g, "-") + `-${id}`;
   const variants = (colors || ["Default Title"]).map((c, i) => ({
-    id: id * 10 + i, price, title: c, available: true, metafields: { shipping: {} }, featured_media: null,
+    id: id * 100 + i, price, title: c, available: !soldOut.includes(i), metafields: { shipping: {} }, featured_media: null,
+    url: `/products/${handle}?variant=${id * 100 + i}`,
   }));
   const options_with_values = colors
-    ? [{ name: "צבע", values: colors.map((c, i) => Object.assign(new String(c), { available: true, variant: variants[i] })) }]
+    ? [{ name: "צבע", values: colors.map((c, i) => Object.assign(new String(c), { available: variants[i].available, variant: variants[i] })) }]
     : [];
   return {
     id, handle, title, vendor, type: "א.אביזרים", tags, available, published_at: available ? "2026-01-01" : "2026-01-01",
     featured_media: photo ? { preview_image: { src: "x" } } : null,
-    selected_or_first_available_variant: variants[0], variants, options_with_values, url: `/products/${handle}`,
+    selected_or_first_available_variant: variants.find((v) => v.available) || variants[0], variants, options_with_values, url: `/products/${handle}`,
   };
 }
 
@@ -108,6 +109,10 @@ const catalogue = () => {
   };
 };
 
-const render = (file, ctx) => engine.renderSync(engine.parse(strip(read(file))), { settings: {}, shop: { metafields: { shipping: {} }, money_format: "{{amount_no_decimals}} ₪" }, ...ctx });
+// settings and shop are globals in Shopify: every rendered snippet sees them, so they go in as liquidjs globals too.
+const render = (file, ctx) => {
+  const scope = { settings: {}, shop: { metafields: { shipping: {} }, money_format: "{{amount_no_decimals}} ₪" }, ...ctx };
+  return engine.renderSync(engine.parse(strip(read(file))), scope, { globals: { settings: scope.settings, shop: scope.shop } });
+};
 
 module.exports = { engine, stubs, strip, read, render, accessory, catalogue, iphone17, TODAY_GROUPS };

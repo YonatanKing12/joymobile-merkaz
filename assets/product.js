@@ -44,12 +44,18 @@ class ProductForm extends HTMLElement {
     let extras = addons?.selectedItems?.() || [];
     // "קנייה עכשיו" with nothing ticked in the kit: the buy now test (assets/product-addons.js, beforeCheckout)
     // may show "רגע לפני התשלום" first. It resolves to the accessories chosen there and the test arm for the
-    // device's line (_rec_exp), or null when the shopper closed the sheet: then nothing is added and the page stays.
+    // device's line (_rec_exp); closing the sheet goes on without accessories. Anything that goes wrong in the test
+    // falls back to the plain buy now: the press always reaches checkout.
     if (checkout && !extras.length && addons?.beforeCheckout) {
-      const before = await addons.beforeCheckout();
-      if (!before) return;
-      Object.assign(item.properties, before.deviceProps);
-      extras = before.extras;
+      try {
+        const before = await addons.beforeCheckout();
+        if (before) {
+          Object.assign(item.properties, before.deviceProps || {});
+          extras = before.extras || [];
+        }
+      } catch {
+        extras = [];
+      }
     }
     const deposit = this.querySelector('deposit-choice'), line = deposit?.chosen ? deposit.line(item) : item;
     const box = this.querySelector('[data-form-error]');

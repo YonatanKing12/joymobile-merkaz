@@ -106,7 +106,8 @@
         assign pa_rank = 8
     endcase
     assign pa_order = forloop.index | plus: 100
-    assign pa_ranked = pa_ranked | append: pa_rank | append: '-' | append: pa_order | append: '~' | append: pa_group | append: '@@@'
+    assign pa_group_safe = pa_group | remove: '@@@'
+    assign pa_ranked = pa_ranked | append: pa_rank | append: '-' | append: pa_order | append: '~' | append: pa_group_safe | append: '@@@'
   endfor
   assign pa_sorted = pa_ranked | split: '@@@' | sort
   assign pa_group_list = ''

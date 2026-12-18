@@ -639,6 +639,20 @@ class ProductAddons extends HTMLElement {
  * The sheet ("רגע לפני התשלום", national only) is built here from the rows as they are at that moment. */
 const SHEET_KEY = 'joy:rec-exp:buynow-sheet';
 const SHEET_SHOWN = 'joy:rec-exp:buynow-sheet-shown';
+const SHEET_EXPOSED = 'joy:rec-exp:buynow-sheet-exposed';
+/* Once a browser session, in sessionStorage; this page view's own memory stands in when storage is blocked. */
+const pageOnce = new Set();
+function once(key) {
+  if (pageOnce.has(key)) return false;
+  pageOnce.add(key);
+  try {
+    if (sessionStorage.getItem(key) === '1') return false;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    /* storage blocked: the in-memory flag above still holds for this page view */
+  }
+  return true;
+}
 
 /* The visitor's arm of the buy now test: kept in localStorage so a returning visitor stays in it. */
 function sheetArm(split) {
@@ -703,6 +717,9 @@ class Kit {
   }
 
   destroy() {
+    this.host.removeEventListener('change', this);
+    this.host.removeEventListener('click', this);
+    this.host.removeEventListener('keydown', this);
     this.offVariant?.();
     this.root?.removeEventListener('change', this.onQuantity);
     this.submit?.removeEventListener('click', this.onSubmit);
@@ -955,27 +972,18 @@ class Kit {
   }
 
   /* The national buy now test (theme settings › אביזרים משלימים › "רגע לפני התשלום"). Only when the shopper
-     pressed "קנייה עכשיו" with nothing ticked: both arms are recorded (rec_exposure, and _rec_exp on the
-     device's line), and the "sheet" arm sees the sheet once a browser session. */
+     pressed "קנייה עכשיו" with nothing ticked, on a browser that can show the sheet: both arms are recorded
+     (rec_exposure once a session and arm, and _rec_exp on the device's line), and the "sheet" arm sees the sheet
+     once a session. Whatever the shopper does with the sheet (go, skip, close), the purchase goes on. */
   async beforeCheckout() {
     const none = { extras: [], deviceProps: {} };
     if (!this.sheet || !this.available || this.ticked.length || this.host.dataset.paSheetTest === undefined) return none;
+    if (typeof this.sheet.showModal !== 'function') return none;
     const arm = sheetArm(this.host.dataset.paSheetTest);
     const exp = `buynow_sheet:${arm}`;
     const anchor = this.host.dataset.recAnchor;
-    recEvent('exposure', { source: 'product_addons', slot: 'buynow_sheet', anchor, exp });
-    let shown = false;
-    try {
-      shown = sessionStorage.getItem(SHEET_SHOWN) === '1';
-    } catch {
-      shown = false;
-    }
-    if (arm !== 'sheet' || shown) return { extras: [], deviceProps: { _rec_exp: exp } };
-    try {
-      sessionStorage.setItem(SHEET_SHOWN, '1');
-    } catch {
-      /* ignore */
-    }
+    if (once(`${SHEET_EXPOSED}:${arm}`)) recEvent('exposure', { source: 'product_addons', slot: 'buynow_sheet', anchor, exp });
+    if (arm !== 'sheet' || !once(SHEET_SHOWN)) return { extras: [], deviceProps: { _rec_exp: exp } };
     return this.openSheet(exp);
   }
 
@@ -1022,9 +1030,15 @@ class Kit {
         lockScroll(false);
         resolve(result);
       };
+      const skip = () => {
+        recEvent('skip', { source: 'product_addons', slot: 'buynow_sheet', anchor: this.host.dataset.recAnchor, exp });
+        done({ extras: [], deviceProps: { _rec_exp: exp } });
+      };
+      /* Escape, the close button and the backdrop go on without accessories, like "המשך בלי אביזרים": the shopper
+         pressed buy now, and the sheet must never swallow that press. */
       const onCancel = (e) => {
         e.preventDefault();
-        done(null);
+        skip();
       };
       const onClick = (e) => {
         const add = e.target.closest('[data-pa-sheet-add]');
@@ -1032,11 +1046,7 @@ class Kit {
           add.setAttribute('aria-pressed', String(add.getAttribute('aria-pressed') !== 'true'));
           return;
         }
-        if (e.target === sheet || e.target.closest('[data-pa-sheet-close]')) return done(null);
-        if (e.target.closest('[data-pa-sheet-skip]')) {
-          recEvent('skip', { source: 'product_addons', slot: 'buynow_sheet', anchor: this.host.dataset.recAnchor, exp });
-          return done({ extras: [], deviceProps: { _rec_exp: exp } });
-        }
+        if (e.target === sheet || e.target.closest('[data-pa-sheet-close]') || e.target.closest('[data-pa-sheet-skip]')) return skip();
         if (e.target.closest('[data-pa-sheet-go]')) {
           const extras = [...list.querySelectorAll('[data-pa-sheet-add][aria-pressed="true"]')].map((button) => {
             const li = button.closest('li');
@@ -1058,7 +1068,14 @@ class Kit {
       };
       sheet.addEventListener('click', onClick);
       sheet.addEventListener('cancel', onCancel);
-      sheet.showModal();
+      try {
+        sheet.showModal();
+      } catch {
+        sheet.removeEventListener('click', onClick);
+        sheet.removeEventListener('cancel', onCancel);
+        resolve({ extras: [], deviceProps: { _rec_exp: exp } });
+        return;
+      }
       lockScroll(true);
       sheet.querySelector('[data-pa-sheet-go]')?.focus();
       recScan(sheet);

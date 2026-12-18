@@ -118,12 +118,13 @@
           data-pa-title="{{ pk_opt_title | escape }}"
           {% if pk_found > 1 %}hidden{% endif %}
         >
-          {%- for pk_hv in pk_item.variants limit: 6 -%}
-            {%- if pk_hv.available -%}
-              {%- render 'eilat-hardware-variant', variant: pk_hv -%}
-              {%- if pk_hv.metafields.shipping.profile != blank -%}{%- assign pk_all_regular = false -%}{%- endif -%}
-            {%- endif -%}
-          {%- endfor -%}
+          {%- comment -%}
+            Eilat's one hardware item rule (assets/eilat-hardware-guard.js) refuses the whole add, the device too, for a
+            variant without its span: so every variant the kit can add has one, this item's variant here and each swatch's
+            variant with its swatch below.
+          {%- endcomment -%}
+          {%- render 'eilat-hardware-variant', variant: pk_v -%}
+          {%- if pk_v.metafields.shipping.profile != blank -%}{%- assign pk_all_regular = false -%}{%- endif -%}
           <span class="pa-kit__media">
             {%- render 'image',
               image: pk_image,
@@ -152,7 +153,11 @@
                     assign pk_swatches = pk_swatches | plus: 1
                     assign pk_sv = pk_value.variant
                     assign pk_sv_image = pk_sv.featured_media.preview_image | default: pk_sv.featured_image | default: pk_image
+                    if pk_sv.metafields.shipping.profile != blank
+                      assign pk_all_regular = false
+                    endif
                   -%}
+                  {%- render 'eilat-hardware-variant', variant: pk_sv -%}
                   {%- capture pk_swatch_style -%}{%- render 'color-swatch', value: pk_value -%}{%- endcapture -%}
                   <button
                     type="button"
