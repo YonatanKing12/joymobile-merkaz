@@ -226,7 +226,10 @@ test("mode from the banner, and a pack of this phone already in the cart", () =>
 test("the success view is printed hidden, with the cart link", () => {
   const html = renderPacks();
   assert.match(html, /<div class="jp-success" data-jp-success hidden>/);
-  assert.match(html, /<a class="button button--accent jp-success__cart" href="\/cart">לעגלה<\/a>/);
+  assert.match(html, /<a class="button button--accent jp-success__cart" href="\/cart" data-jp-to-cart>לעגלה<\/a>/);
+  // After "קנייה עכשיו" the script swaps in these (assets/joy-packs.js setExit).
+  assert.match(html, /data-exit-checkout="המשך לתשלום"/);
+  assert.match(html, /data-to-checkout="לתשלום"/);
   assert.match(html, /data-jp-continue>המשך קנייה</);
   assert.match(html, /data-added="@pack@ נוסף לעגלה"/);
 });

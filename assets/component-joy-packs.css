@@ -303,6 +303,24 @@
   background: var(--color-surface-soft);
 }
 
+/* After "קנייה עכשיו" the way out is the way to checkout: the main action (assets/joy-packs.js, then 'checkout'). */
+.jp-dialog__exit--primary {
+  border-color: var(--color-button-accent-bg);
+  background: var(--color-button-accent-bg);
+  color: var(--color-button-accent-text);
+  font-weight: 800;
+}
+
+.jp-dialog__exit--primary:hover {
+  border-color: var(--color-button-accent-bg);
+  background: var(--color-button-accent-bg);
+  filter: brightness(0.95);
+}
+
+.jp-success__actions--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .jp-dialog__note {
   display: grid;
   gap: 0.125rem;

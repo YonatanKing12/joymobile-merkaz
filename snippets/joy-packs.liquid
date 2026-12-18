@@ -464,6 +464,8 @@
       data-error="{{ 'products.packs.error' | t | escape }}"
       data-note-with-device="{{ 'products.packs.note_with_device' | t: device: jp_device | escape }}"
       data-note-in-cart="{{ 'products.packs.note_in_cart' | t: device: jp_device | escape }}"
+      data-exit-checkout="{{ 'products.packs.exit_checkout' | t | escape }}"
+      data-to-checkout="{{ 'products.packs.to_checkout' | t | escape }}"
     >
       {%- comment -%}
         The banner: the designed image of theme settings "חבילות אביזרים" (images from the store's Files, through
@@ -613,7 +615,7 @@
               {{ 'products.packs.success_total' | t }} <span dir="ltr" data-jp-total-amount></span>
             </p>
             <div class="jp-success__actions">
-              <a class="button button--accent jp-success__cart" href="{{ routes.cart_url }}">{{ 'products.packs.to_cart' | t }}</a>
+              <a class="button button--accent jp-success__cart" href="{{ routes.cart_url }}" data-jp-to-cart>{{ 'products.packs.to_cart' | t }}</a>
               <button type="button" class="button button--outline jp-success__continue" data-jp-continue>{{ 'products.packs.continue' | t }}</button>
             </div>
           </div>

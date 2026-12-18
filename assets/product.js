@@ -32,8 +32,8 @@ class ProductForm extends HTMLElement {
   get addons() { return (this.closest('.shopify-section') || document).querySelector('product-addons'); }
   // "חבילות אביזרים" (assets/joy-packs.js): a pack armed by its dialog rides along with this submit, once; with none,
   // the dialog may follow the phone's add (unless the cart already holds a pack or every need), and the drawer waits
-  // for its answer. "קנייה עכשיו" never brings it: the shopper chose to pay now, and the buy now sheet below already
-  // owns that moment (one window at most, never two).
+  // for its answer. After "קנייה עכשיו" it takes the place of the kit's buy now sheet (a page that shows the packs has
+  // no kit): it opens with "המשך לתשלום", and every way out of it goes to checkout. Not shown: straight to checkout.
   get packs() { return (this.closest('.shopify-section') || document).querySelector('joy-packs'); }
 
   async handleEvent(e) {
@@ -65,6 +65,7 @@ class ProductForm extends HTMLElement {
     const deposit = this.querySelector('deposit-choice'), line = deposit?.chosen ? deposit.line(item) : item;
     const packs = this.packs, pack = packs?.takeArmed?.() || [];
     const offer = !pack.length && !checkout && !!packs?.mayOfferAfterAdd?.();
+    const offerPay = !pack.length && checkout && !extras.length && !!packs?.mayOfferAfterAdd?.();
     const box = this.querySelector('[data-form-error]');
     showError(box, '');
     busy(btn, true);
@@ -77,6 +78,9 @@ class ProductForm extends HTMLElement {
         // Not shown: what the add does without it (assets/cart.js addItems, `open`).
         else if (window.theme?.cartType === 'page') return location.assign(routes.cart);
         else emit('cart:open', { opener: btn });
+      } else if (offerPay) {
+        if (await packs.shouldShowAfterAdd()) packs.openAfterAdd({ opener: btn, checkout: true });
+        else return location.assign(`${routes.root}checkout`);
       } else if (checkout) return location.assign(`${routes.root}checkout`);
     } catch (err) {
       showError(box, err.message);

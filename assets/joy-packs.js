@@ -8,8 +8,11 @@
  *              the packs cover already covered by the cart (sections/joy-packs-state, the cart's own rule). Opening
  *              it from the banner, or leaving it, never stops it. "✓ iPhone 17 נוסף לעגלה" on top. Leaving it
  *              ("המשך בלי חבילה", ×, Escape, the backdrop) does what the add would have done: the cart drawer, or
- *              the cart page when the theme is set to it. "קנייה עכשיו" never brings it (assets/product.js): the
- *              shopper chose to pay now. (With the packs shown, the kit and its buy now sheet are not on the page.)
+ *              the cart page when the theme is set to it. After "קנייה עכשיו" it takes the place of the kit's buy now
+ *              sheet ("רגע לפני התשלום", which is not on a page that shows the packs): the phone goes in as buy now
+ *              adds it, the dialog follows under the same rules, its way out is "המשך לתשלום" (the main button), and
+ *              ×, Escape, the backdrop and the way out all go to checkout; after a pack, the success view's main
+ *              action is "לתשלום". A pack already in the cart, or every need covered: straight to checkout.
  *   cart       from the cart's row that replaces the kit's single items (snippets/cart-upsell, <joy-packs-offer> in
  *              assets/cart-upsell.js, openPacks() below). The phone is in the cart, so the pack goes alone. The lines
  *              carry _rec_slot drawer_packs or cart_packs. Off the phone's page, the dialog comes from
@@ -173,8 +176,9 @@ class JoyPacks extends HTMLElement {
   }
 
   /* For assets/product.js, after the phone is in the cart. `toCartPage`: the add would have gone to the cart page. */
-  openAfterAdd({ toCartPage = false, opener } = {}) {
-    this.then = toCartPage || window.theme?.cartType === 'page' ? 'page' : 'drawer';
+  openAfterAdd({ toCartPage = false, opener, checkout = false } = {}) {
+    if (checkout) this.then = 'checkout';
+    else this.then = toCartPage || window.theme?.cartType === 'page' ? 'page' : 'drawer';
     this.open({ context: 'after_add', opener, mode: 'in_cart' });
   }
 
@@ -192,6 +196,7 @@ class JoyPacks extends HTMLElement {
     const best = this.cards.find((c) => c.hasAttribute('data-jp-best')) || this.cards[0];
     this.cards.forEach((card) => this.expand(card, card === best));
     this.setMode(mode || this.dataset.mode);
+    this.setExit(context === 'after_add' && this.then === 'checkout');
     this.dialog.showModal();
     lockScroll(true);
     this.locked = true;
@@ -204,11 +209,33 @@ class JoyPacks extends HTMLElement {
     if (context === 'banner') this.refreshMode();
   }
 
+  /* After "קנייה עכשיו": the way out and the success view's main action go to checkout; any other way, as printed. */
+  setExit(toCheckout) {
+    const exit = this.dialog.querySelector('[data-jp-exit]');
+    const cart = this.dialog.querySelector('[data-jp-to-cart]');
+    const more = this.dialog.querySelector('[data-jp-continue]');
+    if (exit) {
+      exit.dataset.label ??= exit.textContent;
+      exit.textContent = toCheckout ? this.dataset.exitCheckout || exit.dataset.label : exit.dataset.label;
+      exit.classList.toggle('jp-dialog__exit--primary', toCheckout);
+    }
+    if (cart) {
+      cart.dataset.label ??= cart.textContent;
+      cart.dataset.href ??= cart.getAttribute('href');
+      cart.textContent = toCheckout ? this.dataset.toCheckout || cart.dataset.label : cart.dataset.label;
+      cart.setAttribute('href', toCheckout ? `${routes.root}checkout` : cart.dataset.href);
+      cart.parentElement?.classList.toggle('jp-success__actions--single', toCheckout);
+    }
+    if (more) more.hidden = toCheckout;
+  }
+
   onClose() {
     if (this.locked) lockScroll(false);
     this.locked = false;
     this.openers.forEach((el) => el.setAttribute('aria-expanded', 'false'));
     if (this.handoff) return;
+    // After "קנייה עכשיו" every way out of the dialog, with or without a pack, goes on to checkout.
+    if (this.context === 'after_add' && this.then === 'checkout') return location.assign(`${routes.root}checkout`);
     // Left without a pack after the phone was added: what the add would have done.
     if (this.context === 'after_add' && !this.done) {
       if (this.then === 'page') return location.assign(routes.cart);

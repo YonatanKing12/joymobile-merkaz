@@ -351,25 +351,114 @@ test("on a phone a tap opens one row and closes the others", async () => {
   assert.equal(card("joy").classList.contains("is-open"), false);
 });
 
-test("buy now never brings the packs dialog: straight to checkout, with or without the kit's buy now sheet", async () => {
-  const plain = await mount();
-  plain.buyNow.click();
-  await flush();
-  await flush();
-  assert.equal(plain.dialog.hasAttribute("open"), false);
-  assert.equal(plain.log.states.length, 0); // not even asked
-  assert.equal(plain.log.adds[0].opts.open, false);
-  assert.deepEqual(plain.log.assigns, ["/checkout"]);
+// "קנייה עכשיו" on a phone that shows the packs: the dialog takes the place of the kit's buy now sheet.
+const pressBuyNow = async (env) => {
+  env.buyNow.click();
+  for (let i = 0; i < 4; i++) await flush();
+};
 
-  // The buy now sheet ("רגע לפני התשלום") answered with an accessory: one window only, then checkout.
-  const sheet = await mount({ buyNowSheet: { extras: [{ id: 777, quantity: 1, properties: {} }], deviceProps: { _rec_exp: "buynow_sheet:sheet" } } });
-  sheet.buyNow.click();
+test("buy now with the packs: the phone added as buy now adds it, then the dialog with ״המשך לתשלום״ as its main way out", async () => {
+  const env = await mount();
+  await pressBuyNow(env);
+  const { log, dialog, $ } = env;
+  assert.deepEqual(log.adds[0].items.map((i) => i.id), [51]);
+  assert.equal(log.adds[0].opts.open, false);
+  assert.equal(log.states.length, 1);
+  assert.equal(dialog.hasAttribute("open"), true);
+  assert.equal($("[data-jp-confirm]").hidden, false);
+  assert.match($("[data-jp-confirm]").textContent, /נוסף/);
+  const exit = $("[data-jp-exit]");
+  assert.equal(exit.textContent, "המשך לתשלום");
+  assert.ok(exit.classList.contains("jp-dialog__exit--primary"));
+  assert.deepEqual(log.assigns, []);
+  assert.equal(log.events.filter((e) => e.name === "cart:open").length, 0);
+  exit.click();
+  assert.deepEqual(log.assigns, ["/checkout"]);
+  assert.equal(log.events.filter((e) => e.name === "cart:open").length, 0);
+});
+
+test("buy now with the packs: ×, Escape and the backdrop go straight to checkout too", async () => {
+  for (const leave of ["close", "escape", "backdrop"]) {
+    const env = await mount();
+    await pressBuyNow(env);
+    if (leave === "close") env.$("[data-jp-close]").click();
+    else if (leave === "backdrop") env.dialog.click();
+    else env.dialog.close(); // Escape closes a modal <dialog>
+    assert.deepEqual(env.log.assigns, ["/checkout"], leave);
+  }
+});
+
+test("buy now with the packs: a pack goes in alone, then the success view's main action is ״לתשלום״, and closing it pays too", async () => {
+  const env = await mount({ cart: { items: [], total_price: 49800 } });
+  await pressBuyNow(env);
+  env.card("pure").querySelector("[data-jp-add]").click();
   await flush();
   await flush();
+  const { log, dialog, $ } = env;
+  assert.equal(log.adds.length, 2);
+  assert.ok(log.adds[1].items.every((i) => i.properties._joy_pack === "pure"));
+  assert.equal(log.adds[1].opts.open, false);
+  assert.equal(dialog.dataset.view, "success");
+  const pay = $("[data-jp-to-cart]");
+  assert.equal(pay.textContent, "לתשלום");
+  assert.equal(pay.getAttribute("href"), "/checkout");
+  assert.ok(pay.classList.contains("button--accent"));
+  assert.equal($("[data-jp-continue]").hidden, true);
+  assert.deepEqual(log.assigns, []);
+  dialog.close();
+  assert.deepEqual(log.assigns, ["/checkout"]);
+});
+
+test("buy now with the packs, the same skip rules: a pack in the cart or every need covered goes straight to checkout", async () => {
+  const told = await mount({ state: { hasPack: true, missing: ALL_NEEDS } });
+  await pressBuyNow(told);
+  assert.equal(told.dialog.hasAttribute("open"), false);
+  assert.deepEqual(told.log.assigns, ["/checkout"]);
+
+  const covered = await mount({ state: { hasPack: false, missing: [] } });
+  await pressBuyNow(covered);
+  assert.equal(covered.dialog.hasAttribute("open"), false);
+  assert.deepEqual(covered.log.assigns, ["/checkout"]);
+
+  // Known on the page (a pack of this phone in the cart when it was rendered): not even asked.
+  const known = await mount();
+  known.host.setAttribute("data-has-pack", "");
+  await pressBuyNow(known);
+  assert.equal(known.log.states.length, 0);
+  assert.deepEqual(known.log.assigns, ["/checkout"]);
+});
+
+test("after a buy now, the banner and the add to cart get their own way out back", async () => {
+  const env = await mount();
+  await pressBuyNow(env);
+  // Leaving goes to checkout; the page here stays (location.assign is recorded), so open it again from the banner.
+  env.$("[data-jp-exit]").click();
+  env.banner.click();
+  await flush();
+  assert.equal(env.$("[data-jp-exit]").textContent, "המשך בלי חבילה");
+  assert.equal(env.$("[data-jp-exit]").classList.contains("jp-dialog__exit--primary"), false);
+  assert.equal(env.$("[data-jp-to-cart]").textContent, "לעגלה");
+  assert.equal(env.$("[data-jp-to-cart]").getAttribute("href"), "/cart");
+  assert.equal(env.$("[data-jp-continue]").hidden, false);
+  env.dialog.close();
+  assert.deepEqual(env.log.assigns, ["/checkout"]);
+});
+
+test("a phone without packs keeps the kit's buy now sheet and its test arm, then checkout", async () => {
+  const html = renderPacks({ settings: { packs_enabled: false } });
+  assert.equal(html.trim(), "");
+  const sheet = await mount({ html, buyNowSheet: { extras: [{ id: 777, quantity: 1, properties: {} }], deviceProps: { _rec_exp: "buynow_sheet:sheet" } } });
+  await pressBuyNow(sheet);
   assert.ok(sheet.log.events.some((e) => e.name === "buynow sheet"));
-  assert.equal(sheet.dialog.hasAttribute("open"), false);
   assert.deepEqual(sheet.log.adds[0].items.map((i) => i.id), [51, 777]);
+  assert.equal(sheet.log.adds[0].items[0].properties._rec_exp, "buynow_sheet:sheet");
+  assert.equal(sheet.log.states.length, 0);
   assert.deepEqual(sheet.log.assigns, ["/checkout"]);
+
+  const control = await mount({ html, buyNowSheet: { extras: [], deviceProps: { _rec_exp: "buynow_sheet:control" } } });
+  await pressBuyNow(control);
+  assert.equal(control.log.adds[0].items[0].properties._rec_exp, "buynow_sheet:control");
+  assert.deepEqual(control.log.assigns, ["/checkout"]);
 });
 
 test("while the VAT consent makes buy now act as add to cart, it is an add to cart: the dialog follows", async () => {
