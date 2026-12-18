@@ -127,7 +127,8 @@
     },
     "address_check_mode": "off",
     "sale_badge_swap": false,
-    "sale_badge_show": false
+    "sale_badge_show": false,
+    "packs_enabled": true
   },
   "presets": {
     "JOY Mobile": {
