@@ -257,34 +257,33 @@ test("adding a pack after the phone: the pack alone in one add, then the cart dr
   assert.ok(log.events.some((e) => e.name === "announce" && e.detail === "Pure Pack נוסף לעגלה"));
 });
 
-test("from the banner before the phone is in the cart: the pack rides with the phone's own add, then the cart drawer", async () => {
+test("from the banner before the phone is in the cart: the pack goes in alone, then the cart drawer", async () => {
   const { log, dialog, $, banner, card, window } = await mount();
   banner.click();
   await flush();
   assert.equal(dialog.hasAttribute("open"), true);
   assert.equal($("[data-jp-confirm]").hidden, true);
-  assert.match($("[data-jp-note]").textContent, /יחד עם iPhone 17/);
+  assert.match($("[data-jp-note]").textContent, /לבד, את iPhone 17 מוסיפים בנפרד/);
   card("joy").querySelector("[data-jp-add]").click();
   await flush();
   await flush();
   assert.equal(log.adds.length, 1);
-  assert.deepEqual(log.adds[0].items.map((i) => i.id), [51, ...ids("7290120600782", "733045359078", "733045359566", "34780000000")]);
+  // The pack alone, never the phone (owner, 18.12).
+  assert.deepEqual(log.adds[0].items.map((i) => i.id), ids("7290120600782", "733045359078", "733045359566", "34780000000"));
   assert.equal(log.adds[0].opts.open, false);
   assert.equal(dialog.hasAttribute("open"), false);
   assert.equal(log.events.filter((e) => e.name === "cart:open").length, 1);
 });
 
-test("from the banner, a buy now only form: the pack rides along with the phone and then checkout", async () => {
+test("from the banner, a checkout or cart page only form: the pack still goes in alone", async () => {
   const { log, dialog, banner, card } = await mount({ checkoutOnly: true });
   banner.click();
   await flush();
   card("premium").querySelector("[data-jp-add]").click();
   await flush();
   await flush();
-  assert.equal(log.adds[0].items.length, 5);
-  // A buy now with the pack goes on to checkout, no screen between.
+  assert.equal(log.adds[0].items.length, 4);
   assert.equal(dialog.hasAttribute("open"), false);
-  assert.deepEqual(log.assigns, ["/checkout"]);
 });
 
 test("from the banner with the phone in the cart, sold out, or an unreadable cart: the pack alone", async () => {

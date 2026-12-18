@@ -324,7 +324,8 @@ class JoyPacks extends HTMLElement {
     if (!items.length) return;
     this.error('');
     button.setAttribute('aria-busy', 'true');
-    const submit = this.context === 'banner' && this.dataset.mode === 'with_device' && this.submitButton();
+    // A pack goes into the cart on its own, never with the phone (owner, 18.12): the phone is bought separately.
+    const submit = null;
     if (submit) {
       // The phone's own form sends the phone and this pack together and reports back (packAdded / packFailed).
       this.armed = { items, card, button };
