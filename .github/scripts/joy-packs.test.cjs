@@ -198,7 +198,7 @@ test("per phone: the 'שדרוג' marks only items that differ from that phone's
   assert.deepEqual(cards(renderPacks({ product: phone({ model: "Galaxy S26 Ultra" }) })), ["premium", "pure", "joy"]);
 });
 
-test("the banner: one button with a label and alt text; a phone image only when set", () => {
+test("the banner: one button with a label and alt text; the wide picture on phones too", () => {
   const banner = { src: "https://cdn/banner-desktop.webp", width: 2172, height: 724 };
   const html = renderPacks({ settings: { packs_banner_desktop: banner } });
   assert.match(html, /<button\s+type="button"\s+class="jp-banner"\s+aria-label="חבילות אביזרים במחיר מיוחד, פתיחת החבילות"/);
@@ -206,8 +206,10 @@ test("the banner: one button with a label and alt text; a phone image only when 
   assert.match(html, /alt="חבילות אביזרים: כיסוי, מגן מסך, מגן מצלמה ומטען"/);
   assert.match(html, /width="2172"\s+height="724"/);
   assert.doesNotMatch(html, /<source/);
+  // A small rounded strip on phones too (owner, 18.12): the square phone picture is never used.
   const both = renderPacks({ settings: { packs_banner_desktop: banner, packs_banner_mobile: { src: "https://cdn/m.webp", width: 1254, height: 1254 } } });
-  assert.match(both, /<source\s+media="\(max-width: 767px\)"/);
+  assert.doesNotMatch(both, /<source/);
+  assert.doesNotMatch(both, /cdn\/m\.webp/);
 });
 
 test("mode from the banner, and a pack of this phone already in the cart", () => {
@@ -325,19 +327,19 @@ test("the stages behind the photos: the theme's own per tone, a theme setting ov
 
 test("the banner follows the phone's maker: Apple's on an iPhone, Samsung's on a Galaxy, the text banner otherwise", () => {
   const srcs = (html) => [...html.matchAll(/joy-packs-banner-[a-z-]+-\d+\.webp|https:\/\/cdn\/[a-z-]+\.webp/g)].map((m) => m[0]);
-  // The theme's own pictures by default, per brand, 1086w and 2172w on a computer, 627w and 1254w on a phone.
+  // The theme's own wide pictures by default, per brand, 1086w and 2172w, on a computer and on a phone.
   const iphone = renderPacks();
-  assert.deepEqual([...new Set(srcs(iphone))], ["joy-packs-banner-apple-mobile-627.webp", "joy-packs-banner-apple-mobile-1254.webp", "joy-packs-banner-apple-desktop-1086.webp", "joy-packs-banner-apple-desktop-2172.webp"]);
+  assert.deepEqual([...new Set(srcs(iphone))], ["joy-packs-banner-apple-desktop-1086.webp", "joy-packs-banner-apple-desktop-2172.webp"]);
   assert.match(iphone, /width="2172"\s+height="724"/);
   assert.match(iphone, /loading="eager"\s+fetchpriority="low"/);
   const galaxy = renderPacks({ product: phone({ model: "Galaxy S26 Ultra" }) });
   assert.ok(srcs(galaxy).every((src) => src.includes("samsung")));
-  assert.equal(srcs(galaxy).length, 5);
+  assert.equal(srcs(galaxy).length, 3);
   // The theme settings replace a brand's pictures, never the other brand's.
   const pic = (name, w = 2172, h = 724) => ({ src: `https://cdn/${name}.webp`, width: w, height: h });
   const settings = { packs_banner_desktop: pic("apple-own"), packs_banner_samsung_desktop: pic("samsung-own"), packs_banner_samsung_mobile: pic("samsung-own-m", 1254, 1254) };
   assert.deepEqual([...new Set(srcs(renderPacks({ settings })))], ["https://cdn/apple-own.webp"]); // no phone picture set: the computer one on phones too
-  assert.deepEqual([...new Set(srcs(renderPacks({ settings, product: phone({ model: "Galaxy S26" }) })))], ["https://cdn/samsung-own-m.webp", "https://cdn/samsung-own.webp"]);
+  assert.deepEqual([...new Set(srcs(renderPacks({ settings, product: phone({ model: "Galaxy S26" }) })))], ["https://cdn/samsung-own.webp"]);
   // "Galaxy" in the title is enough when the vendor is off.
   const offVendor = phone({ model: "Galaxy S26" });
   offVendor.vendor = "JOY Mobile";

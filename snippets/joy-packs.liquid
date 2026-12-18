@@ -508,20 +508,11 @@
         >
           <picture class="jp-banner__picture">
             {%- if jp_banner != blank -%}
-              {%- if jp_banner_mobile != blank -%}
-                <source
-                  media="(max-width: 767px)"
-                  srcset="{{ jp_banner_mobile | image_url: width: 627 }} 627w, {{ jp_banner_mobile | image_url: width: 1254 }} 1254w"
-                  sizes="100vw"
-                  width="{{ jp_banner_mobile.width }}"
-                  height="{{ jp_banner_mobile.height }}"
-                >
-              {%- endif -%}
               <img
                 class="jp-banner__img"
                 src="{{ jp_banner | image_url: width: 1086 }}"
                 srcset="{{ jp_banner | image_url: width: 1086 }} 1086w, {{ jp_banner | image_url: width: 2172 }} 2172w"
-                sizes="(min-width: 992px) 640px, 100vw"
+                sizes="(min-width: 992px) 640px, 92vw"
                 width="{{ jp_banner.width }}"
                 height="{{ jp_banner.height }}"
                 alt="{{ 'products.packs.banner_alt' | t | escape }}"
@@ -531,18 +522,11 @@
               >
             {%- else -%}
               {%- assign jp_banner_file = 'joy-packs-banner-' | append: jp_brand -%}
-              <source
-                media="(max-width: 767px)"
-                srcset="{{ jp_banner_file | append: '-mobile-627.webp' | asset_url }} 627w, {{ jp_banner_file | append: '-mobile-1254.webp' | asset_url }} 1254w"
-                sizes="100vw"
-                width="1254"
-                height="1254"
-              >
               <img
                 class="jp-banner__img"
                 src="{{ jp_banner_file | append: '-desktop-1086.webp' | asset_url }}"
                 srcset="{{ jp_banner_file | append: '-desktop-1086.webp' | asset_url }} 1086w, {{ jp_banner_file | append: '-desktop-2172.webp' | asset_url }} 2172w"
-                sizes="(min-width: 992px) 640px, 100vw"
+                sizes="(min-width: 992px) 640px, 92vw"
                 width="2172"
                 height="724"
                 alt="{{ 'products.packs.banner_alt' | t | escape }}"
