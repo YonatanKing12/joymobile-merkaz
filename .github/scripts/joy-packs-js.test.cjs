@@ -234,7 +234,7 @@ test("leaving after the add does what the add would have done: the drawer, or th
   assert.deepEqual(themePage.log.assigns, ["/cart"]);
 });
 
-test("adding a pack after the phone: the pack alone in one add, then the success view with the cart's total", async () => {
+test("adding a pack after the phone: the pack alone in one add, then the cart drawer", async () => {
   const { log, dialog, $, addToCart, card, host } = await mount({ cart: { items: [], total_price: 300800 } });
   addToCart.click();
   await flush();
@@ -250,21 +250,14 @@ test("adding a pack after the phone: the pack alone in one add, then the success
     _rec_source: "joy_packs", _rec_anchor: "apple-iphone-17", _rec_pos: "2", _rec_slot: "pdp_packs",
     _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: String(phone().id),
   });
-  assert.equal(dialog.dataset.view, "success");
-  assert.equal($("[data-jp-success]").hidden, false);
-  assert.equal($(".jp-dialog__body").hidden, true);
-  assert.equal($("[data-jp-success-title]").textContent, "Pure Pack נוסף לעגלה");
-  assert.equal($("[data-jp-total]").hidden, false);
-  assert.equal($("[data-jp-total-amount]").textContent, "3,008 ₪");
+  // No success screen (owner, 18.12): the dialog closes and the cart drawer opens with the pack and its discount.
+  assert.equal(dialog.hasAttribute("open"), false);
+  assert.equal(log.events.filter((e) => e.name === "cart:open").length, 1);
   assert.ok(host.hasAttribute("data-has-pack"));
   assert.ok(log.events.some((e) => e.name === "announce" && e.detail === "Pure Pack נוסף לעגלה"));
-  // "המשך קנייה" closes; no drawer after a pack (the shopper chose to stay), no second dialog.
-  $("[data-jp-continue]").click();
-  assert.equal(dialog.hasAttribute("open"), false);
-  assert.equal(log.events.filter((e) => e.name === "cart:open").length, 0);
 });
 
-test("from the banner before the phone is in the cart: the pack rides with the phone's own add, then success", async () => {
+test("from the banner before the phone is in the cart: the pack rides with the phone's own add, then the cart drawer", async () => {
   const { log, dialog, $, banner, card, window } = await mount();
   banner.click();
   await flush();
@@ -277,14 +270,11 @@ test("from the banner before the phone is in the cart: the pack rides with the p
   assert.equal(log.adds.length, 1);
   assert.deepEqual(log.adds[0].items.map((i) => i.id), [51, ...ids("7290120600782", "733045359078", "733045359566", "34780000000")]);
   assert.equal(log.adds[0].opts.open, false);
-  assert.equal(dialog.dataset.view, "success");
-  assert.equal($("[data-jp-success-title]").textContent, "Joy Pack נוסף לעגלה");
-  // Closing from the banner just closes, back to the banner.
-  $("[data-jp-continue]").click();
-  assert.equal(log.events.filter((e) => e.name === "cart:open").length, 0);
+  assert.equal(dialog.hasAttribute("open"), false);
+  assert.equal(log.events.filter((e) => e.name === "cart:open").length, 1);
 });
 
-test("from the banner, a buy now only form: the pack rides along with the phone and the page stays for the success view", async () => {
+test("from the banner, a buy now only form: the pack rides along with the phone and then checkout", async () => {
   const { log, dialog, banner, card } = await mount({ checkoutOnly: true });
   banner.click();
   await flush();
@@ -292,8 +282,9 @@ test("from the banner, a buy now only form: the pack rides along with the phone 
   await flush();
   await flush();
   assert.equal(log.adds[0].items.length, 5);
-  assert.deepEqual(log.assigns, []);
-  assert.equal(dialog.dataset.view, "success");
+  // A buy now with the pack goes on to checkout, no screen between.
+  assert.equal(dialog.hasAttribute("open"), false);
+  assert.deepEqual(log.assigns, ["/checkout"]);
 });
 
 test("from the banner with the phone in the cart, sold out, or an unreadable cart: the pack alone", async () => {
@@ -388,7 +379,7 @@ test("buy now with the packs: ×, Escape and the backdrop go straight to checkou
   }
 });
 
-test("buy now with the packs: a pack goes in alone, then the success view's main action is ״לתשלום״, and closing it pays too", async () => {
+test("buy now with the packs: a pack goes in alone, then straight to checkout", async () => {
   const env = await mount({ cart: { items: [], total_price: 49800 } });
   await pressBuyNow(env);
   env.card("pure").querySelector("[data-jp-add]").click();
@@ -398,14 +389,8 @@ test("buy now with the packs: a pack goes in alone, then the success view's main
   assert.equal(log.adds.length, 2);
   assert.ok(log.adds[1].items.every((i) => i.properties._joy_pack === "pure"));
   assert.equal(log.adds[1].opts.open, false);
-  assert.equal(dialog.dataset.view, "success");
-  const pay = $("[data-jp-to-cart]");
-  assert.equal(pay.textContent, "לתשלום");
-  assert.equal(pay.getAttribute("href"), "/checkout");
-  assert.ok(pay.classList.contains("button--accent"));
-  assert.equal($("[data-jp-continue]").hidden, true);
-  assert.deepEqual(log.assigns, []);
-  dialog.close();
+  // Straight on to checkout after the pack.
+  assert.equal(dialog.hasAttribute("open"), false);
   assert.deepEqual(log.assigns, ["/checkout"]);
 });
 
@@ -522,9 +507,8 @@ test("the cart's row off the phone's page: the dialog from the popup section, at
     assert.equal(item.properties._rec_anchor, product.handle);
     assert.equal(item.properties._joy_pack_of, String(product.id));
   }
-  assert.equal(dialog.dataset.view, "success");
+  assert.equal(dialog.hasAttribute("open"), false); // closed, the drawer shows the pack
   // The same dialog the next time: no second request.
-  dialog.close();
   await press();
   assert.equal(log.popups.length, 1);
   assert.equal(window.document.querySelectorAll("joy-packs").length, 1);

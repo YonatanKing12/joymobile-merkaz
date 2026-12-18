@@ -72,7 +72,7 @@ class ProductForm extends HTMLElement {
     try {
       await addItems([line, ...extras, ...pack], { open: !checkout && !pack.length && !offer, opener: btn });
       if (extras.length) addons.clear?.();
-      if (pack.length) packs.packAdded();
+      if (pack.length) packs.packAdded({ checkout });
       else if (offer) {
         if (await packs.shouldShowAfterAdd()) packs.openAfterAdd({ opener: btn });
         // Not shown: what the add does without it (assets/cart.js addItems, `open`).

@@ -298,10 +298,10 @@ class JoyPacks extends HTMLElement {
   }
 
   /* assets/product.js added the phone and the armed pack. */
-  packAdded() {
+  packAdded({ checkout = false } = {}) {
     const pending = this.pending;
     this.pending = null;
-    if (pending) this.success(pending.card, pending.button);
+    if (pending) this.success(pending.card, pending.button, checkout ? 'checkout' : null);
   }
 
   packFailed(message) {
@@ -345,29 +345,22 @@ class JoyPacks extends HTMLElement {
     }
   }
 
-  async success(card, button) {
+  /* A pack went in (owner, 18.12: no success screen). The dialog closes and the shopper sees the cart itself: the drawer
+     with the pack's lines and the discount, the cart page when the add would have gone there, or checkout after
+     "קנייה עכשיו". */
+  async success(card, button, nextOverride = null) {
     this.done = true;
     this.setAttribute('data-has-pack', '');
     button?.removeAttribute('aria-busy');
-    const message = fill(this.dataset.added, { pack: card.dataset.jpName });
-    const title = this.dialog.querySelector('[data-jp-success-title]');
-    title.textContent = message;
-    this.dialog.querySelector('[data-jp-confirm]').hidden = true;
-    this.view('success');
-    title.focus({ preventScroll: true });
-    announce(message);
-    const total = this.dialog.querySelector('[data-jp-total]');
-    total.hidden = true;
-    try {
-      const cart = await fetchJSON(`${routes.cart}.js`);
-      if (Number.isFinite(cart?.total_price)) {
-        this.dialog.querySelector('[data-jp-total-amount]').textContent = formatMoney(cart.total_price, this.dataset.money || undefined);
-        total.hidden = false;
-      }
-    } catch {
-      /* the total is a courtesy; the cart page has it */
-    }
+    announce(fill(this.dataset.added, { pack: card.dataset.jpName }));
+    const next = nextOverride || (this.context === 'after_add' && this.then ? this.then : window.theme?.cartType === 'page' ? 'page' : 'drawer');
+    this.handoff = true;
+    this.dialog.close();
+    if (next === 'checkout') return location.assign(`${routes.root}checkout`);
+    if (next === 'page') return location.assign(routes.cart);
+    emit('cart:open', { opener: this.opener });
   }
+
 }
 
 if (typeof customElements !== 'undefined') define('joy-packs', JoyPacks);
