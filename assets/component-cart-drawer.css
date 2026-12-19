@@ -296,29 +296,6 @@ cart-items[aria-busy="true"] .cart-drawer__checkout {
   flex-direction: column;
 }
 
-.cart-drawer__notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-xs);
-  margin: var(--space-md) var(--space-md) 0;
-  padding: var(--space-sm);
-  border-inline-start: 3px solid var(--color-brand);
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-  font-size: var(--text-md);
-  font-weight: 500;
-  line-height: var(--leading-snug);
-}
-
-.cart-drawer__notice .icon {
-  flex-shrink: 0;
-  color: var(--color-brand-text);
-}
-
-.cart-drawer__notice p {
-  margin: 0;
-}
-
 .cart-drawer__conditions {
   margin: var(--space-sm) var(--space-md) 0;
   color: var(--color-muted);
@@ -656,3 +633,106 @@ cart-items[aria-busy="true"] .cart-drawer__checkout {
   color: var(--color-ink);
   font-weight: 700;
 }
+
+/* ---------- Tight on phones (owner, 19.12.2026: every millimetre counts) ----------
+   More of the cart and the button above the fold at 390 × 844, with every target still 44px: a shorter title row
+   that also holds "ריקון העגלה", lines with less padding and a smaller picture, no second rule above the note, the
+   coupon on one row, and the total beside the button in a footer with less air. */
+.cart-drawer .drawer__header {
+  position: relative;
+  gap: var(--space-xs);
+  min-height: 3.25rem;
+  padding-block: 0.25rem;
+}
+
+.cart-drawer .drawer__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xs);
+}
+
+@media (max-width: 479px) {
+  .cart-drawer .drawer__title {
+    font-size: var(--text-lg);
+  }
+
+  .cart-drawer__count {
+    font-size: var(--text-sm);
+  }
+}
+
+.cart-drawer .cart-line {
+  grid-template-columns: 4rem minmax(0, 1fr) 1.75rem;
+  padding-block: 0.625rem;
+}
+
+.cart-drawer .cart-line__media {
+  width: 4rem;
+  height: 4rem;
+}
+
+.cart-drawer .cart-line__body {
+  gap: 0.125rem;
+}
+
+.cart-drawer .cart-line__title {
+  line-height: 1.3;
+}
+
+.cart-drawer .cart-line__controls {
+  margin-block-start: 0;
+}
+
+/* Right under the last line, whose own border is the divider: no second rule above it. */
+.cart-drawer__lines + .cart-drawer__form > .cart-drawer__note:first-child {
+  margin-block-start: 0;
+  border-block-start: 0;
+}
+
+.cart-drawer__note {
+  margin-block-start: var(--space-xs);
+}
+
+.cart-drawer__note-field {
+  min-height: 4.5rem;
+  margin-block-end: var(--space-xs);
+}
+
+.cart-drawer__discount {
+  padding-block: var(--space-xs);
+}
+
+.cart-drawer__footer {
+  gap: var(--space-xs);
+  padding-block: var(--space-xs);
+}
+
+/* The total and the button on one row. */
+.cart-drawer__pay {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.cart-drawer__pay .cart-drawer__total {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.cart-drawer__total-label {
+  font-size: var(--text-sm);
+}
+
+.cart-drawer__pay .cart-drawer__total-amount {
+  padding-inline: 0;
+}
+
+.cart-drawer__pay .cart-drawer__checkout {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3rem;
+}
+

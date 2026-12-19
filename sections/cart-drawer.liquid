@@ -60,6 +60,14 @@
       <button class="drawer__close" type="button" data-close aria-label="{{ 'cart.drawer.close' | t }}">
         {%- render 'icon', name: 'close', size: 24 -%}
       </button>
+      {%- comment -%}
+        "ריקון העגלה" (snippets/cart-clear): in the title row, so it costs the lines no row of their own; only with two
+        lines or more. After the close button in the markup, so opening the drawer puts the focus on close as before
+        (never on a button that empties the cart); CSS shows it between the title and close.
+      {%- endcomment -%}
+      {%- if cart.items.size >= 2 -%}
+        {%- render 'cart-clear', context: 'drawer' -%}
+      {%- endif -%}
     </div>
 
     {%- comment -%}
@@ -87,13 +95,6 @@
       </button>
     </div>
 
-    {%- comment -%}
-      "ריקון העגלה" (snippets/cart-clear): a quiet row under the title, only with two lines or more.
-    {%- endcomment -%}
-    {%- if cart.items.size >= 2 -%}
-      <div class="cart-drawer__tools">{%- render 'cart-clear', context: 'drawer' -%}</div>
-    {%- endif -%}
-
     {%- if drawer_count > 0 -%}
       <cart-items class="drawer__body cart-drawer__body">
         <ul class="cart-drawer__lines" role="list" aria-label="{{ 'cart.drawer.lines_label' | t }}">
@@ -103,15 +104,9 @@
         </ul>
 
         {%- comment -%}
-          The delivery terms: said right under the lines, before the accessory row that appears a
-          moment later, so they are never pushed out of sight.
+          No delivery box here (owner, 19.12.2026: every millimetre of the phone's screen counts): the cart page the
+          button leads to shows the delivery terms, and the empty drawer says them.
         {%- endcomment -%}
-        {%- if pickup_message != blank -%}
-          <div class="cart-drawer__notice">
-            {%- render 'icon', name: 'store', size: 22 -%}
-            <p><span class="visually-hidden">{{ 'cart.drawer.pickup_label' | t }}: </span>{{ pickup_message }}</p>
-          </div>
-        {%- endif -%}
 
         {%- if section.settings.show_upsell -%}
           {%- render 'cart-upsell', context: 'drawer' -%}
@@ -183,26 +178,7 @@
                 <span>{% if shipping_minor == 0 %}{{ 'cart.shipping_estimate.free' | t }}{% else %}{{ shipping_minor | money_without_trailing_zeros }}{% endif %}</span>
               </p>
             {%- endif -%}
-            <p class="cart-drawer__total">
-              <span>{% if deposit_balance > 0 %}{{ 'deposit.pay_now' | t }}{% elsif shipping_estimate != blank %}{{ 'cart.shipping_estimate.total' | t }}{% else %}{{ 'cart.drawer.subtotal' | t }}{% endif %}</span>
-              <span class="cart-drawer__total-amount" data-cart-total>{{ drawer_total | money_without_trailing_zeros }}</span>
-            </p>
-            {%- if shipping_estimate != blank -%}
-              <p class="cart-drawer__shipping-note">{{ 'cart.shipping_estimate.note' | t }}</p>
-            {%- endif -%}
-            {%- if deposit_balance > 0 -%}
-              <p class="cart-drawer__balance">
-                <span>{{ 'deposit.balance_total' | t }}</span>
-                <span>{{ deposit_balance | money_without_trailing_zeros }}</span>
-              </p>
-            {%- endif -%}
 
-            {%- if all_tax_free and settings.tax_free_labels -%}
-              <p class="cart-drawer__tax">
-                <span>{{ 'cart.page.tax_free' | t }}</span>
-                <span class="cart-drawer__chip" lang="en">{{ 'products.price.tax_free' | t }}</span>
-              </p>
-            {%- endif -%}
 
             {%- if settings.cart_vat_consent_enabled and settings.cart_vat_consent_text != blank -%}
               {%- liquid
@@ -226,9 +202,34 @@
 
             {%- render 'cart-marketing', context: 'drawer' -%}
 
-            <button class="button button--accent button--full button--large cart-drawer__checkout" type="submit" name="checkout">
-              {{- 'cart.drawer.checkout' | t -}}
-            </button>
+            {%- comment -%}
+              The total and the button share one row (owner, 19.12.2026: every millimetre of a phone's screen counts), as
+              in the Eilat drawer; the lines about the total (delivery note, balance, VAT) follow it.
+            {%- endcomment -%}
+            <div class="cart-drawer__pay">
+              <p class="cart-drawer__total">
+                <span class="cart-drawer__total-label">{% if deposit_balance > 0 %}{{ 'deposit.pay_now' | t }}{% elsif shipping_estimate != blank %}{{ 'cart.shipping_estimate.total' | t }}{% else %}{{ 'cart.drawer.subtotal' | t }}{% endif %}</span>
+                <span class="cart-drawer__total-amount" data-cart-total>{{ drawer_total | money_without_trailing_zeros }}</span>
+              </p>
+              <button class="button button--accent button--large cart-drawer__checkout" type="submit" name="checkout">
+                {{- 'cart.drawer.checkout' | t -}}
+              </button>
+            </div>
+            {%- if shipping_estimate != blank -%}
+              <p class="cart-drawer__shipping-note">{{ 'cart.shipping_estimate.note' | t }}</p>
+            {%- endif -%}
+            {%- if deposit_balance > 0 -%}
+              <p class="cart-drawer__balance">
+                <span>{{ 'deposit.balance_total' | t }}</span>
+                <span>{{ deposit_balance | money_without_trailing_zeros }}</span>
+              </p>
+            {%- endif -%}
+            {%- if all_tax_free and settings.tax_free_labels -%}
+              <p class="cart-drawer__tax">
+                <span>{{ 'cart.page.tax_free' | t }}</span>
+                <span class="cart-drawer__chip" lang="en">{{ 'products.price.tax_free' | t }}</span>
+              </p>
+            {%- endif -%}
             {%- comment -%}
               The card marks sit under the checkout button, not at the bottom of the panel: they are
               there to answer "can I pay with my card" at the moment of pressing it. Below the fold

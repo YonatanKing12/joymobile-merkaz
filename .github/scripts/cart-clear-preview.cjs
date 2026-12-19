@@ -1,15 +1,16 @@
-// A local preview of "ריקון העגלה" (snippets/cart-clear) in the cart drawer: sections/cart-drawer rendered with liquidjs
-// over the theme's own snippets (three lines, the theme's colours from config/settings_data.json), served with the real
-// assets/global.js, cart.js and CSS, and screenshotted with Playwright on a phone (390) and a computer (1280): the drawer
-// with the button, with the confirm open, and after "כן, לרוקן" (a stand-in /cart/clear.js answers with the empty
-// drawer and the header count rendered the same way).
+// A local preview of the cart drawer: sections/cart-drawer rendered with liquidjs over the theme's own snippets (three
+// lines, the theme's settings and colours from config/settings_data.json, every {% stylesheet %} of the theme bundled
+// as Shopify does), served with the real assets/global.js, cart.js and CSS, and screenshotted with Playwright on a phone
+// (390 × 844) and a computer (1280 × 800): the drawer with three lines, and after "ריקון העגלה" (a stand-in
+// /cart/clear.js answers with the empty drawer and the header count rendered the same way). Each shot has a .json next
+// to it with the drawer's measures (the height of each part, how far the body scrolls), for before / after comparisons.
 //
 //   node .github/scripts/cart-clear-preview.cjs <out dir>
 const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
 const { Tag } = require("liquidjs");
-const { engine, stubs, read, render } = require("./upsell-kit-harness.cjs");
+const { engine, stubs, read } = require("./upsell-kit-harness.cjs");
 require("./joy-packs-harness.cjs"); // {% stylesheet %} and {% schema %}
 
 const out = path.resolve(process.argv[2] || "cart-clear-preview");
@@ -53,16 +54,28 @@ const line = (id, title, price) => ({
   key: `${id}:k`, id, variant_id: id, quantity: 1, title, product_title: title, url: "/products/x", image: null, vendor: "Apple", properties: {},
   line_level_discount_allocations: [], options_with_values: [], final_line_price: price, original_line_price: price, final_price: price, original_price: price,
   product: { id, title, has_only_default_variant: true, type: "א.אביזרים", tags: [], metafields: { custom: {} } },
-  variant: { id, title: "Default Title", metafields: { shipping: {} }, inventory_quantity: 10, inventory_management: "shopify", taxable: false },
+  variant: { id, title: "Default Title", metafields: { shipping: {}, joy_eilat: { restricted_hardware: { value: id === 1 } } }, inventory_quantity: 10, inventory_management: "shopify", taxable: false },
 });
 const full = [line(1, "Apple iPhone 17 256GB ירוק", 278900), line(2, "כיסוי PureGear עם MagSafe", 11900), line(3, "מטען מהיר Apple 40W", 15000)];
+const five = [...full, line(4, "זכוכית מלאה PureGear ל-iPhone 17", 10000), line(5, "מגן מצלמה Essentials ל-iPhone 17", 2999)];
 const cartOf = (items) => ({ items, item_count: items.length, total_price: items.reduce((s, i) => s + i.final_line_price, 0), items_subtotal_price: items.reduce((s, i) => s + i.final_line_price, 0), cart_level_discount_applications: [], note: "", attributes: {} });
-const drawerOf = (items) => render("sections/cart-drawer.liquid", {
-  cart: cartOf(items), section: { id: "cart-drawer", settings: { show_upsell: false }, blocks: [] },
-  routes: { cart_url: "/cart", all_products_collection_url: "/collections/all" }, settings,
-});
+// cart, settings, shop and routes are globals in Shopify: every snippet sees them (render() alone would not pass cart).
+const strip = (src) => src.replace(/\{%-?\s*doc\s*-?%\}[\s\S]*?\{%-?\s*enddoc\s*-?%\}/, "");
+const drawerOf = (items) => {
+  const globals = {
+    cart: cartOf(items), settings, routes: { cart_url: "/cart", all_products_collection_url: "/collections/all" },
+    shop: { metafields: { shipping: {} }, money_format: "{{amount_no_decimals}} ₪" },
+  };
+  return engine.renderSync(engine.parse(strip(read("sections/cart-drawer.liquid"))), { ...globals, section: { id: "cart-drawer", settings: { show_upsell: false, show_view_cart: false }, blocks: [] } }, { globals });
+};
 const countOf = (n) => `<cart-count data-count="${n}">${n ? `<span class="pv-count">${n}</span>` : ""}</cart-count>`;
 let cartItems = full;
+
+// Every {% stylesheet %} of the theme, bundled (Shopify serves them as one stylesheet on every page).
+const bundled = ["snippets", "sections", "blocks"].flatMap((dir) => {
+  const full = path.join(root, dir);
+  return fs.existsSync(full) ? fs.readdirSync(full).filter((f) => f.endsWith(".liquid")).map((f) => read(`${dir}/${f}`)) : [];
+}).flatMap((src) => [...src.matchAll(/\{%-?\s*stylesheet\s*-?%\}([\s\S]*?)\{%-?\s*endstylesheet\s*-?%\}/g)].map((m) => m[1])).join("\n");
 
 const page = () => `<!doctype html>
 <html lang="he" dir="rtl">
@@ -71,6 +84,8 @@ const page = () => `<!doctype html>
 <title>ריקון העגלה: תצוגה מקומית</title>
 ${cssVars}
 <link rel="stylesheet" href="/assets/fonts.css"><link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/component-eilat-vat.css">
+<style>${bundled}</style>
 <style>body { margin: 0; } .pv-head { display: flex; justify-content: space-between; padding: 1rem; background: var(--color-header-bg); color: #fff; } .pv-count { padding: 0 .5rem; border-radius: 99px; background: var(--color-brand); }</style>
 <script>window.theme = { routes: { cart: '/cart', cart_add: '/cart/add', cart_change: '/cart/change', cart_update: '/cart/update', cart_clear: '/cart/clear' }, cartType: 'drawer' };</script>
 <script type="importmap">${JSON.stringify({ imports: {
@@ -110,29 +125,42 @@ const server = http.createServer((req, res) => {
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
   const shots = [];
-  const shoot = async (name, { width, height, confirm = false, clear = false }) => {
-    cartItems = full;
+  const shoot = async (name, { width, height, clear = false, items = full }) => {
+    cartItems = items;
     const pg = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width < 500, hasTouch: width < 500 });
     await pg.goto(base + "/", { waitUntil: "networkidle" });
     await pg.evaluate(() => document.fonts.ready);
     await pg.evaluate(() => document.dispatchEvent(new CustomEvent("cart:open")));
     await pg.waitForTimeout(500);
-    if (confirm || clear) await pg.click("[data-cart-clear-open]");
     if (clear) {
-      await pg.click("[data-cart-clear-yes]");
+      if (await pg.$("[data-cart-clear-open]")) await pg.click("[data-cart-clear-open]");
+      if (await pg.$("[data-cart-clear-yes]")) await pg.click("[data-cart-clear-yes]");
+      else await pg.click("[data-cart-clear]");
       await pg.waitForSelector("cart-drawer.is-empty");
     }
     await pg.waitForTimeout(300);
     const file = path.join(out, name);
     await pg.screenshot({ path: file });
+    // How much of the drawer is in view: its parts' heights, the scrolling body's full height, the sticky footer.
+    const m = await pg.evaluate(() => {
+      const q = (s) => document.querySelector(s);
+      const h = (el) => (el ? Math.round(el.getBoundingClientRect().height) : 0);
+      const body = q("cart-drawer .drawer__body");
+      const parts = {};
+      for (const sel of [".drawer__header", ".cart-drawer__tools", ".cart-drawer__lines", ".cart-line", ".cart-drawer__pickup", ".cart-drawer__notice", ".cart-drawer__note", ".cart-discount", ".cart-drawer__footer", ".cart-drawer__checkout"]) parts[sel] = h(q("cart-drawer " + sel));
+      const lines = [...document.querySelectorAll("cart-drawer .cart-line")];
+      const visible = lines.filter((l) => l.getBoundingClientRect().bottom <= (q("cart-drawer .cart-drawer__footer")?.getBoundingClientRect().top ?? innerHeight)).length;
+      // Everything above the sticky footer that scrolls: lines, notes, coupon (the "scroll" is how much is hidden).
+      return { body_scroll: body?.scrollHeight || 0, body_view: h(body), hidden_by_scroll: Math.max(0, (body?.scrollHeight || 0) - h(body)), lines_fully_visible: visible, parts };
+    });
+    fs.writeFileSync(file.replace(/\.png$/, ".json"), JSON.stringify(m, null, 2));
     shots.push(file);
     await pg.close();
   };
   await shoot("drawer-phone-390.png", { width: 390, height: 844 });
-  await shoot("drawer-phone-390-confirm.png", { width: 390, height: 844, confirm: true });
-  await shoot("drawer-phone-390-cleared.png", { width: 390, height: 844, clear: true });
   await shoot("drawer-desktop-1280.png", { width: 1280, height: 800 });
-  await shoot("drawer-desktop-1280-confirm.png", { width: 1280, height: 800, confirm: true });
+  await shoot("drawer-phone-390-5-lines.png", { width: 390, height: 844, items: five });
+  if (!process.env.NO_CLEAR) await shoot("drawer-phone-390-cleared.png", { width: 390, height: 844, clear: true });
   await browser.close();
   server.close();
   console.log(shots.join("\n"));

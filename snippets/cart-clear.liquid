@@ -1,28 +1,20 @@
 {% doc %}
-  "ריקון העגלה": a quiet text button that empties the cart, with an inline confirm in the same place ("להסיר את כל
-  המוצרים מהעגלה?", "כן, לרוקן", "ביטול"); never a window.confirm. Printed by the cart drawer and the cart page when the
-  cart holds two lines or more. <cart-clear> (assets/cart.js) posts /cart/clear.js with the cart sections, so the drawer,
-  the cart page and the header count re-render as after any cart change, and focus moves to the empty cart. The cart's
-  note and attributes (the pickup branch, the consents) stay: /cart/clear.js removes the lines only. A deposit line is a
-  line like any other and goes too.
+  "ריקון העגלה": a quiet text button with a trash icon that empties the cart in one tap (owner, 19.12.2026: no confirm
+  step). Printed by the cart drawer (in its title row) and the cart page (at the end of its title row) when the cart
+  holds two lines or more. <cart-clear> (assets/cart.js) posts /cart/clear.js with the cart sections, so the drawer, the
+  cart page and the header count re-render as after any cart change, "העגלה רוקנה" is announced and focus moves to the
+  empty cart. The cart's note and attributes (the pickup branch, the consents) stay: /cart/clear.js removes the lines
+  only. A deposit line is a line like any other and goes too.
 
-  @param {string} context - 'drawer' or 'page': keeps the ids unique and picks the layout.
+  @param {string} context - 'drawer' or 'page': picks the layout.
 
   @example
   {% render 'cart-clear', context: 'drawer' %}
 {% enddoc %}
-{%- assign cc_id = 'CartClear-' | append: context -%}
 <cart-clear class="cart-clear cart-clear--{{ context }}" data-done="{{ 'cart.clear.done' | t | escape }}">
-  <button type="button" class="cart-clear__open" aria-label="{{ 'cart.clear.label' | t | escape }}" aria-expanded="false" aria-controls="{{ cc_id }}" data-cart-clear-open>
+  <button type="button" class="cart-clear__button" aria-label="{{ 'cart.clear.label' | t | escape }}" data-cart-clear>
     {%- render 'icon', name: 'trash', size: 16, class: 'cart-clear__icon' -%}
     <span>{{ 'cart.clear.button' | t }}</span>
   </button>
-  <div class="cart-clear__confirm" id="{{ cc_id }}" role="group" aria-labelledby="{{ cc_id }}-question" data-cart-clear-confirm hidden>
-    <p class="cart-clear__question" id="{{ cc_id }}-question">{{ 'cart.clear.question' | t }}</p>
-    <div class="cart-clear__actions">
-      <button type="button" class="button button--small cart-clear__yes" data-cart-clear-yes>{{ 'cart.clear.confirm' | t }}</button>
-      <button type="button" class="cart-clear__no" data-cart-clear-no>{{ 'cart.clear.cancel' | t }}</button>
-    </div>
-    <p class="cart-clear__error" role="alert" data-cart-clear-error hidden></p>
-  </div>
+  <p class="cart-clear__error form-message form-message--error" role="alert" data-cart-clear-error hidden></p>
 </cart-clear>

@@ -51,7 +51,10 @@
     endif
   -%}
   <cart-discount class="cart-discount js-only{% if class != blank %} {{ class }}{% endif %}" id="{{ cd_id }}">
-    <label class="cart-discount__label" for="{{ cd_id }}-Code">{{ 'cart.discount.label' | t }}</label>
+    {%- comment -%}
+      One row (owner, 19.12.2026): the label is the field's placeholder, and a visually hidden label for screen readers.
+    {%- endcomment -%}
+    <label class="visually-hidden" for="{{ cd_id }}-Code">{{ 'cart.discount.label' | t }}</label>
     <div class="cart-discount__field">
       <input
         class="input cart-discount__input"
@@ -62,6 +65,7 @@
         autocapitalize="characters"
         spellcheck="false"
         enterkeyhint="go"
+        placeholder="{{ 'cart.discount.label' | t | escape }}"
         aria-describedby="{{ cd_id }}-Message"
       >
       <button class="button button--outline cart-discount__apply" type="button" id="{{ cd_id }}-Apply" data-discount-apply>
@@ -100,13 +104,6 @@
     display: block;
   }
 
-  .cart-discount__label {
-    display: block;
-    margin-block-end: var(--space-2xs);
-    color: var(--color-ink);
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
 
   .cart-discount__field {
     display: flex;
@@ -118,8 +115,18 @@
     min-width: 0;
   }
 
+  /* Empty, the dir="auto" field would lay its placeholder ("קוד קופון") out left to right: it reads right to left,
+     on the start side, like the rest of the form. A typed code keeps its own direction. 16px text (base.css): no
+     iOS zoom. */
+  .cart-discount__input:placeholder-shown {
+    direction: rtl;
+    text-align: right;
+  }
+
   .cart-discount__apply {
     flex-shrink: 0;
+    min-height: var(--tap-target);
+    padding-inline: var(--space-md);
   }
 
   /* Printed empty and never hidden: a live region that is hidden, or appears together with its text,

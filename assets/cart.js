@@ -81,7 +81,7 @@ export function changeLine({ key, line, quantity }) {
 
 // "ריקון העגלה" (snippets/cart-clear): every line out in one /cart/clear.js, with the cart sections rendered in the same
 // response like any other change, so the drawer, the cart page and the header count show the empty cart. The note and
-// the attributes stay (Shopify's clear removes the lines only). No undo is offered for it: the confirm came first.
+// the attributes stay (Shopify's clear removes the lines only). No undo: a pack or deposit line carries properties /cart/add.js could not put back as they were.
 export function clearCart() {
   return serial(async () => {
     const cart = await postJSON(`${routes.cart_clear || `${routes.cart}/clear`}.js`, { sections: sectionIds(), sections_url: location.pathname });
@@ -352,41 +352,17 @@ class CartDiscount extends HTMLElement {
   }
 }
 
-// The quiet "ריקון העגלה" button and its inline confirm (snippets/cart-clear). One tap opens the confirm in place of the
-// button, with the focus on "ביטול" (Enter on a reflex keeps the cart); Escape or "ביטול" closes it and gives the
-// focus back to the button. "כן, לרוקן" clears; the re-render replaces this element, and the focus goes to the empty
-// cart: the drawer's "המשך בקניות" (or its close button), the cart page's heading.
+// The quiet "ריקון העגלה" button (snippets/cart-clear): one tap clears the cart (owner, 19.12.2026: no confirm step).
+// The re-render replaces this element, and the focus goes to the empty cart: the drawer's "המשך בקניות" (or its close
+// button), the cart page's heading. A failure leaves the cart as it was, with the message under the button.
 class CartClear extends HTMLElement {
   connectedCallback() {
     this.addEventListener('click', this);
-    this.addEventListener('keydown', this);
   }
-
-  get opener() { return this.querySelector('[data-cart-clear-open]'); }
-  get panel() { return this.querySelector('[data-cart-clear-confirm]'); }
 
   handleEvent(e) {
-    if (e.type === 'keydown') {
-      if (e.key === 'Escape' && !this.panel.hidden) {
-        // The drawer would take Escape for itself and close: here it only closes the confirm.
-        e.preventDefault();
-        e.stopPropagation();
-        this.toggle(false);
-      }
-      return;
-    }
-    const t = e.target;
-    if (t.closest('[data-cart-clear-open]')) this.toggle(true);
-    else if (t.closest('[data-cart-clear-no]')) this.toggle(false);
-    else if (t.closest('[data-cart-clear-yes]')) this.clear(t.closest('[data-cart-clear-yes]'));
-  }
-
-  toggle(open) {
-    this.panel.hidden = !open;
-    this.opener.hidden = open;
-    this.opener.setAttribute('aria-expanded', String(open));
-    this.error('');
-    (open ? this.querySelector('[data-cart-clear-no]') : this.opener).focus({ preventScroll: true });
+    const button = e.target.closest('[data-cart-clear]');
+    if (button) this.clear(button);
   }
 
   error(message) {
@@ -399,6 +375,7 @@ class CartClear extends HTMLElement {
   async clear(button) {
     if (button.hasAttribute('aria-busy')) return;
     button.setAttribute('aria-busy', 'true');
+    this.error('');
     const drawer = this.closest('cart-drawer');
     const done = this.dataset.done || '';
     try {
