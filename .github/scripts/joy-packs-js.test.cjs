@@ -112,8 +112,8 @@ test("the cart lines of a pack: one per variant, its keys and the recommendation
   const { mod } = await mount();
   const items = mod.buildPackItems({ key: "pure", name: "Pure Pack", of: 9, variants: [5, "gid://shopify/ProductVariant/6", 5, "x"], extra: { _rec_source: "joy_packs" } });
   assert.deepEqual(items, [
-    { id: 5, quantity: 2, properties: { _rec_source: "joy_packs", _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: "9" } },
-    { id: 6, quantity: 1, properties: { _rec_source: "joy_packs", _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: "9" } },
+    { id: 5, quantity: 2, properties: { _rec_source: "joy_packs", _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: "9", _joy_pack_size: "2" } },
+    { id: 6, quantity: 1, properties: { _rec_source: "joy_packs", _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: "9", _joy_pack_size: "2" } },
   ]);
   assert.equal(mod.packMode({ hasButton: true, inCart: false }), "with_device");
   assert.equal(mod.packMode({ hasButton: true, inCart: true }), "in_cart");
@@ -249,7 +249,7 @@ test("adding a pack after the phone: the pack alone in one add, then the cart dr
   assert.equal(pack.opts.open, false);
   assert.deepEqual(pack.items[0].properties, {
     _rec_source: "joy_packs", _rec_anchor: "apple-iphone-17", _rec_pos: "2", _rec_slot: "pdp_packs",
-    _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: String(phone().id),
+    _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: String(phone().id), _joy_pack_size: "4",
   });
   // No success screen (owner, 18.12): the dialog closes and the cart drawer opens with the pack and its discount.
   assert.equal(dialog.hasAttribute("open"), false);

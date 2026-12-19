@@ -1,0 +1,118 @@
+{% doc %}
+  "חבילות אביזרים" in the cart: a whole pack as one block instead of its lines (owner, 19.12.2026: a pack's four lines,
+  each with its chip, discount row and struck price, took a phone's whole screen). snippets/cart-pack-groups says which
+  packs are whole; the drawer and the cart page print this block where the pack's first line was and skip its lines.
+  - The head: the pack's name ("Pure Pack", "× N" when the pack is in the cart N times), its price (the sum of its
+    lines' final prices) with the items' own sum struck out small, and × that removes the whole pack.
+  - "4 פריטים", a disclosure (closed by default): the items, one compact row each (a 40px photo, the title on one line,
+    the price). No "חלק מ" chip and no per line discount rows here: the block says it all once.
+  - N > 1: a stepper for the whole pack; it sets every line to the same quantity (0 removes the pack).
+  <cart-items> (assets/cart.js) sends a removal or a quantity for all the lines in one /cart/update.js call. The
+  subtotal and the discounts below stay Shopify's own numbers.
+
+  @param {string} key - "<_joy_pack>|<_joy_pack_of>", from snippets/cart-pack-groups.
+  @param {string} [context] - 'drawer' (default) or 'page'.
+
+  @example
+  {% render 'cart-pack', key: 'pure|9100000001', context: 'drawer' %}
+{% enddoc %}
+{%- liquid
+  assign cp_context = context | default: 'drawer'
+  assign cp_pack = key | split: '|' | first
+  assign cp_of = key | split: '|' | last
+  assign cp_count = 0
+  assign cp_total = 0
+  assign cp_original = 0
+  assign cp_qty = 1
+  assign cp_name = ''
+  assign cp_keys = ''
+  for cp_item in cart.items
+    assign cp_item_pack = cp_item.properties['_joy_pack'] | append: '' | strip
+    assign cp_item_of = cp_item.properties['_joy_pack_of'] | append: '' | strip
+    if cp_item_pack != cp_pack or cp_item_of != cp_of
+      continue
+    endif
+    assign cp_count = cp_count | plus: 1
+    assign cp_total = cp_total | plus: cp_item.final_line_price
+    assign cp_original = cp_original | plus: cp_item.original_line_price
+    assign cp_qty = cp_item.quantity
+    if cp_name == blank
+      assign cp_name = cp_item.properties['_joy_pack_name'] | append: '' | strip
+    endif
+    if cp_keys != blank
+      assign cp_keys = cp_keys | append: ' '
+    endif
+    assign cp_keys = cp_keys | append: cp_item.key
+  endfor
+  if cp_name == blank
+    assign cp_name = cp_pack
+  endif
+  assign cp_id = 'CartDrawer-Pack-'
+  if cp_context == 'page'
+    assign cp_id = 'CartPage-Pack-'
+  endif
+  assign cp_ref = cp_pack | append: '-' | append: cp_of | handleize
+  assign cp_id = cp_id | append: cp_ref
+  assign cp_remove_label = 'cart.pack.remove' | t: pack: cp_name
+-%}
+<li class="cart-pack cart-pack--{{ cp_context }}" id="{{ cp_id }}" data-pack-keys="{{ cp_keys | escape }}" aria-labelledby="{{ cp_id }}-name">
+  <span class="cart-pack__media" aria-hidden="true">
+    {%- for cp_item in cart.items -%}
+      {%- assign cp_item_pack = cp_item.properties['_joy_pack'] | append: '' | strip -%}
+      {%- assign cp_item_of = cp_item.properties['_joy_pack_of'] | append: '' | strip -%}
+      {%- if cp_item_pack == cp_pack and cp_item_of == cp_of -%}
+        {%- if cp_item.image != blank -%}
+          <img class="cart-pack__thumb" src="{{ cp_item.image | image_url: width: 80 }}" alt="" width="40" height="40" loading="lazy">
+        {%- else -%}
+          <span class="cart-pack__thumb"></span>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </span>
+  <p class="cart-pack__name" id="{{ cp_id }}-name">
+    {{- cp_name | escape -}}
+    {%- if cp_qty > 1 %} <span class="cart-pack__times">{{ 'cart.pack.times' | t: n: cp_qty }}</span>{% endif -%}
+  </p>
+  <p class="cart-pack__price">
+    {%- if cp_original > cp_total -%}
+      <s class="cart-pack__compare"><span class="visually-hidden">{{ 'cart.drawer.line.original_price' | t }}</span> {{ cp_original | money_without_trailing_zeros }}</s>
+    {%- endif -%}
+    <span class="cart-pack__amount"><span class="visually-hidden">{{ 'cart.drawer.line.final_price' | t }}</span> {{ cp_total | money_without_trailing_zeros }}</span>
+  </p>
+  <button type="button" class="cart-pack__remove" id="{{ cp_id }}-remove" aria-label="{{ cp_remove_label | escape }}" data-pack-remove>
+    {%- render 'icon', name: 'close', size: 16 -%}
+  </button>
+  <details class="cart-pack__details">
+    <summary class="cart-pack__toggle" id="{{ cp_id }}-toggle">
+      <span class="visually-hidden">{{ 'cart.pack.show' | t }} </span>
+      {{- 'cart.pack.items' | t: n: cp_count -}}
+      {%- render 'icon', name: 'chevron-down', size: 14, class: 'cart-pack__chevron' -%}
+    </summary>
+    <ul class="cart-pack__items" role="list" aria-label="{{ 'cart.pack.items_label' | t: pack: cp_name | escape }}">
+      {%- for cp_item in cart.items -%}
+        {%- assign cp_item_pack = cp_item.properties['_joy_pack'] | append: '' | strip -%}
+        {%- assign cp_item_of = cp_item.properties['_joy_pack_of'] | append: '' | strip -%}
+        {%- if cp_item_pack == cp_pack and cp_item_of == cp_of -%}
+          {%- assign cp_item_title = cp_item.product.title | default: cp_item.title -%}
+          <li class="cart-pack__item">
+            {%- render 'eilat-hardware-variant', variant: cp_item.variant -%}
+            {%- if cp_item.image != blank -%}
+              <img class="cart-pack__item-img" src="{{ cp_item.image | image_url: width: 80 }}" alt="" width="40" height="40" loading="lazy">
+            {%- else -%}
+              <span class="cart-pack__item-img"></span>
+            {%- endif -%}
+            <a class="cart-pack__item-title" href="{{ cp_item.url }}" title="{{ cp_item_title | escape }}">{{ cp_item_title | escape }}&lrm;</a>
+            <span class="cart-pack__item-price">{{ cp_item.final_line_price | money_without_trailing_zeros }}</span>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </details>
+  {%- if cp_qty > 1 -%}
+    <div class="cart-pack__qty">
+      {%- assign cp_qty_id = cp_id | append: '-qty' -%}
+      {%- render 'quantity-input', id: cp_qty_id, name: 'pack-quantity', value: cp_qty, min: 0, label: cp_name, class: 'cart-pack__quantity' -%}
+    </div>
+  {%- endif -%}
+  <p class="cart-pack__error form-message form-message--error" role="alert" data-pack-error hidden></p>
+</li>

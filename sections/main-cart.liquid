@@ -30,6 +30,7 @@
 {%- endcomment -%}
 {%- render 'section-style', section: section -%}
 {{ 'section-main-cart.css' | asset_url | stylesheet_tag }}
+{{ 'component-cart-pack.css' | asset_url | stylesheet_tag }}
 {{ 'component-cart-clear.css' | asset_url | stylesheet_tag }}
 {%- if section.settings.show_upsell -%}
   {{ 'component-cart-upsell.css' | asset_url | stylesheet_tag }}
@@ -135,8 +136,26 @@
                 <span></span>
               </div>
 
+              {%- comment -%}
+                A whole accessory pack is one block (snippets/cart-pack, where its first line was). Its lines keep their
+                place in the form's updates[] (a hidden quantity each), so the no-script "update" still lines up.
+              {%- endcomment -%}
+              {%- capture pack_groups -%}{%- render 'cart-pack-groups' -%}{%- endcapture -%}
+              {%- assign pack_done = ',' -%}
               <ul class="cart-table__lines" role="list" aria-label="{{ 'cart.page.lines_label' | t }}">
                 {%- for item in cart.items -%}
+                  {%- liquid
+                    assign pack_key = item.properties['_joy_pack'] | append: '|' | append: item.properties['_joy_pack_of']
+                    assign pack_probe = ',' | append: pack_key | append: ','
+                  -%}
+                  {%- if pack_groups contains pack_probe -%}
+                    {%- unless pack_done contains pack_probe -%}
+                      {%- assign pack_done = pack_done | append: pack_key | append: ',' -%}
+                      {%- render 'cart-pack', key: pack_key, context: 'page' -%}
+                    {%- endunless -%}
+                    <li hidden><input type="hidden" name="updates[]" value="{{ item.quantity }}" form="{{ cart_form_id }}"></li>
+                    {%- continue -%}
+                  {%- endif -%}
                   {%- render 'cart-line', item: item, index: forloop.index, context: 'page', form: cart_form_id -%}
                 {%- endfor -%}
               </ul>

@@ -18,6 +18,7 @@ const root = path.resolve(__dirname, "../..");
 fs.mkdirSync(out, { recursive: true });
 
 delete stubs.icon; // the theme's real icons
+stubs.image = '{% if image.src %}<img class="{{ class }}" src="{{ image.src }}" alt="" loading="lazy">{% endif %}'; // the items' real photos (CART=pack)
 engine.registerFilter("stylesheet_tag", (url) => `<link rel="stylesheet" href="${url}">`);
 engine.registerFilter("money", (cents) => `${(Number(cents) / 100).toLocaleString("en-US")} ₪`);
 const locale = JSON.parse(read("locales/he.default.json").replace(/^\/\*[\s\S]*?\*\/\s*/, ""));
@@ -57,8 +58,33 @@ const line = (id, title, price) => ({
   variant: { id, title: "Default Title", metafields: { shipping: {}, joy_eilat: { restricted_hardware: { value: id === 1 } } }, inventory_quantity: 10, inventory_management: "shopify", taxable: false },
 });
 const full = [line(1, "Apple iPhone 17 256GB ירוק", 278900), line(2, "כיסוי PureGear עם MagSafe", 11900), line(3, "מטען מהיר Apple 40W", 15000)];
+// CART=pack: the phone and a whole Pure Pack (fixtures/joy-packs-models.json, iPhone 17, at this store's prices and
+// photos), each pack line carrying its properties and its share of the pack discount, as Shopify returns them.
+const fixture = JSON.parse(read(".github/scripts/fixtures/joy-packs-models.json"));
+function packLines() {
+  const model = fixture.models["iPhone 17"];
+  const pack = model.joy_packs.packs.find((p) => p.key === "pure");
+  const byId = new Map(fixture.variants.map((v) => [v.id, v]));
+  const items = pack.items.map((i) => byId.get(i.variant));
+  const sum = items.reduce((t, v) => t + v.price, 0);
+  const off = sum - Math.round(pack.price * 100);
+  let given = 0;
+  return items.map((v, n) => {
+    const share = n === items.length - 1 ? off - given : Math.round((off * v.price) / sum);
+    given += share;
+    const l = line(v.id, v.variant_title ? `${v.product_title} / ${v.variant_title}` : v.product_title, v.price);
+    l.image = v.image ? { src: v.image } : null;
+    l.product.title = v.product_title;
+    l.final_line_price = v.price - share;
+    l.final_price = v.price - share;
+    l.properties = { _joy_pack: "pure", _joy_pack_name: "Pure Pack", _joy_pack_of: String(model.product.id), _rec_source: "joy_packs" };
+    l.line_level_discount_allocations = [{ amount: share, discount_application: { title: "Pure Pack (iPhone)" } }];
+    return l;
+  });
+}
+const withPack = () => [line(1, "Apple iPhone 17 256GB ירוק", 278900), ...packLines()];
 const five = [...full, line(4, "זכוכית מלאה PureGear ל-iPhone 17", 10000), line(5, "מגן מצלמה Essentials ל-iPhone 17", 2999)];
-const cartOf = (items) => ({ items, item_count: items.length, total_price: items.reduce((s, i) => s + i.final_line_price, 0), items_subtotal_price: items.reduce((s, i) => s + i.final_line_price, 0), cart_level_discount_applications: [], note: "", attributes: {} });
+const cartOf = (items) => ({ items, item_count: items.reduce((n, i) => n + i.quantity, 0), total_price: items.reduce((s, i) => s + i.final_line_price, 0), items_subtotal_price: items.reduce((s, i) => s + i.final_line_price, 0), cart_level_discount_applications: [], note: "", attributes: {} });
 // cart, settings, shop and routes are globals in Shopify: every snippet sees them (render() alone would not pass cart).
 const strip = (src) => src.replace(/\{%-?\s*doc\s*-?%\}[\s\S]*?\{%-?\s*enddoc\s*-?%\}/, "");
 const drawerOf = (items) => {
@@ -125,13 +151,15 @@ const server = http.createServer((req, res) => {
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
   const shots = [];
-  const shoot = async (name, { width, height, clear = false, items = full }) => {
+  const shoot = async (name, { width, height, clear = false, items = full, open = false }) => {
     cartItems = items;
     const pg = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: width < 500, hasTouch: width < 500 });
     await pg.goto(base + "/", { waitUntil: "networkidle" });
     await pg.evaluate(() => document.fonts.ready);
     await pg.evaluate(() => document.dispatchEvent(new CustomEvent("cart:open")));
     await pg.waitForTimeout(500);
+    if (open && (await pg.$(".cart-pack__toggle"))) await pg.click(".cart-pack__toggle");
+    await pg.evaluate(() => Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; setTimeout(r, 8000); })))));
     if (clear) {
       if (await pg.$("[data-cart-clear-open]")) await pg.click("[data-cart-clear-open]");
       if (await pg.$("[data-cart-clear-yes]")) await pg.click("[data-cart-clear-yes]");
@@ -147,7 +175,7 @@ const server = http.createServer((req, res) => {
       const h = (el) => (el ? Math.round(el.getBoundingClientRect().height) : 0);
       const body = q("cart-drawer .drawer__body");
       const parts = {};
-      for (const sel of [".drawer__header", ".cart-drawer__tools", ".cart-drawer__lines", ".cart-line", ".cart-drawer__pickup", ".cart-drawer__notice", ".cart-drawer__note", ".cart-discount", ".cart-drawer__footer", ".cart-drawer__checkout"]) parts[sel] = h(q("cart-drawer " + sel));
+      for (const sel of [".drawer__header", ".cart-drawer__tools", ".cart-drawer__lines", ".cart-line", ".cart-drawer__pickup", ".cart-drawer__notice", ".cart-drawer__note", ".cart-discount", ".cart-drawer__footer", ".cart-drawer__checkout", ".cart-pack"]) parts[sel] = h(q("cart-drawer " + sel));
       const lines = [...document.querySelectorAll("cart-drawer .cart-line")];
       const visible = lines.filter((l) => l.getBoundingClientRect().bottom <= (q("cart-drawer .cart-drawer__footer")?.getBoundingClientRect().top ?? innerHeight)).length;
       // Everything above the sticky footer that scrolls: lines, notes, coupon (the "scroll" is how much is hidden).
@@ -157,6 +185,14 @@ const server = http.createServer((req, res) => {
     shots.push(file);
     await pg.close();
   };
+  if (process.env.CART === "pack") {
+    await shoot("pack-phone-390.png", { width: 390, height: 844, items: withPack() });
+    await shoot("pack-phone-390-open.png", { width: 390, height: 844, items: withPack(), open: true });
+    await shoot("pack-desktop-1280.png", { width: 1280, height: 800, items: withPack() });
+    await browser.close();
+    server.close();
+    return console.log(shots.join("\n"));
+  }
   await shoot("drawer-phone-390.png", { width: 390, height: 844 });
   await shoot("drawer-desktop-1280.png", { width: 1280, height: 800 });
   await shoot("drawer-phone-390-5-lines.png", { width: 390, height: 844, items: five });

@@ -1,0 +1,49 @@
+{% doc %}
+  "חבילות אביזרים" in the cart: which packs show as one grouped block (snippets/cart-pack) instead of their lines.
+  Prints ",<key>|<phone id>,<key>|<phone id>," for every pack whose lines are all in the cart: the lines carrying the
+  same _joy_pack and _joy_pack_of, as many as the pack has (_joy_pack_size, written by assets/joy-packs.js; 4 for a
+  line added before it existed), all at the same quantity. A pack the shopper changed (a line removed, one quantity
+  changed) is not a whole pack any more, and its lines show one by one, as any other line.
+
+  @example
+  {%- capture groups -%}{%- render 'cart-pack-groups' -%}{%- endcapture -%}
+{% enddoc %}
+{%- liquid
+  assign cpg_seen = ','
+  assign cpg_out = ','
+  for cpg_item in cart.items
+    assign cpg_pack = cpg_item.properties['_joy_pack'] | append: '' | strip
+    assign cpg_of = cpg_item.properties['_joy_pack_of'] | append: '' | strip
+    if cpg_pack == blank or cpg_of == blank
+      continue
+    endif
+    assign cpg_key = cpg_pack | append: '|' | append: cpg_of
+    assign cpg_probe = ',' | append: cpg_key | append: ','
+    if cpg_seen contains cpg_probe
+      continue
+    endif
+    assign cpg_seen = cpg_seen | append: cpg_key | append: ','
+
+    assign cpg_size = cpg_item.properties['_joy_pack_size'] | plus: 0
+    if cpg_size < 2
+      assign cpg_size = 4
+    endif
+    assign cpg_count = 0
+    assign cpg_qty = cpg_item.quantity
+    assign cpg_same = true
+    for cpg_line in cart.items
+      assign cpg_line_pack = cpg_line.properties['_joy_pack'] | append: '' | strip
+      assign cpg_line_of = cpg_line.properties['_joy_pack_of'] | append: '' | strip
+      if cpg_line_pack == cpg_pack and cpg_line_of == cpg_of
+        assign cpg_count = cpg_count | plus: 1
+        if cpg_line.quantity != cpg_qty
+          assign cpg_same = false
+        endif
+      endif
+    endfor
+    if cpg_count == cpg_size and cpg_same
+      assign cpg_out = cpg_out | append: cpg_key | append: ','
+    endif
+  endfor
+-%}
+{{- cpg_out -}}

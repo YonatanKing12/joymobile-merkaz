@@ -33,7 +33,9 @@ import { define, emit, fetchJSON, lockScroll, routes, announce } from '@theme/gl
 import { addItems } from '@theme/cart';
 import { recProperties, recScan } from '@theme/rec-tracking';
 
-/* The cart lines for a pack: one per variant, quantity 1 (a variant listed twice becomes quantity 2). */
+/* The cart lines for a pack: one per variant, quantity 1 (a variant listed twice becomes quantity 2). _joy_pack_size is
+   how many lines the pack makes, so the cart can tell a whole pack (snippets/cart-pack-groups) from what is left of
+   one after a line was removed. */
 export function buildPackItems({ key, name, of, variants, extra = {} }) {
   const lines = new Map();
   for (const raw of variants || []) {
@@ -43,6 +45,8 @@ export function buildPackItems({ key, name, of, variants, extra = {} }) {
     if (line) line.quantity += 1;
     else lines.set(id, { id, quantity: 1, properties: { ...extra, _joy_pack: String(key), _joy_pack_name: String(name), _joy_pack_of: String(of) } });
   }
+  const size = String(lines.size);
+  for (const line of lines.values()) line.properties._joy_pack_size = size;
   return [...lines.values()];
 }
 

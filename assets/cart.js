@@ -92,6 +92,18 @@ export function clearCart() {
   });
 }
 
+// A whole accessory pack (snippets/cart-pack): every line of it to the same quantity in one /cart/update.js call, with
+// the cart sections rendered in the same response (0 removes the pack). `updates` maps line keys to quantities.
+export function updateLines(updates) {
+  return serial(async () => {
+    const cart = await postJSON(`${routes.cart_update}.js`, { updates, sections: sectionIds(), sections_url: location.pathname });
+    renderSections(cart.sections);
+    emit('cart:updated', { cart, source: 'change' });
+    announce(t('cartUpdated'));
+    return cart;
+  });
+}
+
 // `render`: also re-render the cart sections, for an attribute inside a [data-cart-render] element whose
 // value the Liquid prints elsewhere. Off for the note and the consents, which nothing else shows.
 const update = (body, source, render = false) => serial(async () => {
@@ -228,7 +240,18 @@ class CartItems extends HTMLElement {
   };
 
   handleEvent(e) {
-    const el = e.target, line = el.closest('[data-key]');
+    const el = e.target, line = el.closest('[data-key]'), pack = el.closest('[data-pack-keys]');
+    // A whole pack (snippets/cart-pack): its × and its stepper act on all its lines at once.
+    if (pack && e.type === 'click' && el.closest('[data-pack-remove]')) {
+      e.preventDefault();
+      return this.updatePack(pack, 0);
+    }
+    if (pack && e.type === 'change' && el.name === 'pack-quantity') {
+      if (el.value === '') return (el.value = el.defaultValue);
+      clearTimeout(this.timers[pack.id]);
+      this.timers[pack.id] = setTimeout(() => this.updatePack(pack, +el.value), 300);
+      return;
+    }
     if (e.type === 'click') {
       if (tryUndo(e)) return;
       if (line && el.closest('[data-cart-remove]')) {
@@ -247,6 +270,28 @@ class CartItems extends HTMLElement {
       clearTimeout(this.timers[key]);
       this.timers[key] = setTimeout(() => this.update(line, +el.value), 300);
     }
+  }
+
+  async updatePack(pack, quantity) {
+    const keys = (pack.dataset.packKeys || '').split(' ').filter(Boolean);
+    if (!keys.length) return;
+    const input = pack.querySelector('input[name="pack-quantity"]');
+    pack.classList.add('is-loading');
+    this.setAttribute('aria-busy', 'true');
+    try {
+      await updateLines(Object.fromEntries(keys.map((key) => [key, quantity])));
+    } catch (err) {
+      if (input) input.value = input.defaultValue;
+      // As on a line: shown empty, then filled, so the alert is read out.
+      const box = pack.querySelector('[data-pack-error]');
+      if (box) {
+        box.textContent = '';
+        box.hidden = false;
+        setTimeout(() => (box.textContent = err.message), 100);
+      } else announce(err.message);
+    }
+    pack.classList.remove('is-loading');
+    this.removeAttribute('aria-busy');
   }
 
   async update(line, quantity) {
