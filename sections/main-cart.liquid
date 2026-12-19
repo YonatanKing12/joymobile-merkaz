@@ -30,6 +30,7 @@
 {%- endcomment -%}
 {%- render 'section-style', section: section -%}
 {{ 'section-main-cart.css' | asset_url | stylesheet_tag }}
+{{ 'component-cart-clear.css' | asset_url | stylesheet_tag }}
 {%- if section.settings.show_upsell -%}
   {{ 'component-cart-upsell.css' | asset_url | stylesheet_tag }}
   <script type="module" src="{{ 'cart-upsell.js' | asset_url }}"></script>
@@ -93,6 +94,10 @@
       </h1>
       {%- if has_items -%}
         <p class="main-cart__count">{{ 'cart.page.item_count' | t: count: cart.item_count }}</p>
+      {%- endif -%}
+      {%- comment -%} "ריקון העגלה" (snippets/cart-clear), only with two lines or more. {%- endcomment -%}
+      {%- if cart.items.size >= 2 -%}
+        {%- render 'cart-clear', context: 'page' -%}
       {%- endif -%}
     </div>
 

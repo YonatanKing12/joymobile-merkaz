@@ -4,7 +4,7 @@
 const cfg = window.theme || {};
 const html = document.documentElement;
 
-export const routes = { root: '/', cart: '/cart', cart_add: '/cart/add', cart_change: '/cart/change', cart_update: '/cart/update', search: '/search', ...cfg.routes };
+export const routes = { root: '/', cart: '/cart', cart_add: '/cart/add', cart_change: '/cart/change', cart_update: '/cart/update', cart_clear: '/cart/clear', search: '/search', ...cfg.routes };
 routes.root = routes.root.replace(/\/?$/, '/');
 export const strings = {
   error: 'אירעה שגיאה. נסו שוב.', added: 'המוצר נוסף לעגלה', cartUpdated: 'העגלה עודכנה',
