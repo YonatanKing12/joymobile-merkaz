@@ -245,18 +245,6 @@
             loading="lazy"
             decoding="async"
           >
-          {%- comment -%}
-            JOY's own mark in the picture's bottom corner on the products' side, as an official retailer's offer: the theme's
-            logo (the green one on Joy's light ground, the white one on Pure's blue and Premium's navy). Decorative: the
-            dialog already says whose packs these are.
-          {%- endcomment -%}
-          {%- liquid
-            if jp_tone == 'joy'
-              assign jp_logo = 'logo-joy.png'
-            else
-              assign jp_logo = 'logo-joy-light.png'
-            endif
-          -%}
           {%- comment -%} The JOY mark and the brands are drawn in the owner's pictures (18.12), so no overlay logo. {%- endcomment -%}
         {%- endif -%}
         {%- if jp_badge != blank -%}
