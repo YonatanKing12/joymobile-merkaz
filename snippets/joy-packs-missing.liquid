@@ -1,0 +1,117 @@
+{% doc %}
+  "חבילות אביזרים": the needs a phone's packs cover (the roles of custom.joy_packs: case, screen, lens, charger…) and
+  which of them no cart line covers yet. Used by sections/joy-packs-state (whether the dialog follows an add),
+  snippets/joy-packs (the same answer printed with the page) and snippets/cart-upsell (whether the cart offers the packs).
+
+  A need is covered by any cart line that:
+  - is one of THIS phone's pack items in that role, by variant id or by product id (another colour of the same case
+    counts: bought one by one, "כיסוי שקוף GripCase ל-iPhone 17" covers the case even though its title has no "כיסוי"
+    rule of its own); or
+  - is an accessory (type "א.") that carries this phone's group tag for the need (snippets/addon-kit-groups); or
+  - is an accessory whose title names the need (snippets/addon-need: "כיסוי…" covers the case).
+
+  Prints "<missing>|<needs>", each a comma separated list in the packs' order with a trailing comma
+  ("lens,|case,screen,lens,charger,"); "|case,screen,lens,charger," when nothing is missing.
+
+  @param {product} product - The phone.
+
+  @example
+  {%- capture missing -%}{%- render 'joy-packs-missing', product: product -%}{%- endcapture -%}
+{% enddoc %}
+{%- liquid
+  assign jpm_data = product.metafields.custom.joy_packs.value
+  assign jpm_refs = product.metafields.custom.joy_pack_variants.value
+
+  # The cart's accessory lines: their tags and the needs their titles name.
+  assign jpm_tags = ','
+  assign jpm_needs = ','
+  for jpm_line in cart.items
+    assign jpm_type = jpm_line.product.type | slice: 0, 2
+    if jpm_type == 'א.'
+      assign jpm_line_tags = jpm_line.product.tags | join: ','
+      assign jpm_tags = jpm_tags | append: jpm_line_tags | append: ','
+      capture jpm_line_need
+        render 'addon-need', text: jpm_line.product.title
+      endcapture
+      assign jpm_needs = jpm_needs | append: jpm_line_need | append: ','
+    endif
+  endfor
+
+  # The needs the packs cover, in their order, and every pack item as "<role>:<variant id>" and "<role>:p<product id>".
+  assign jpm_roles = ','
+  assign jpm_items = ','
+  for jpm_pack in jpm_data.packs
+    for jpm_item in jpm_pack.items
+      assign jpm_role = jpm_item.role | append: '' | strip
+      if jpm_role == blank
+        continue
+      endif
+      assign jpm_role_key = ',' | append: jpm_role | append: ','
+      unless jpm_roles contains jpm_role_key
+        assign jpm_roles = jpm_roles | append: jpm_role | append: ','
+      endunless
+      assign jpm_want = jpm_item.variant | append: '' | split: '/' | last | strip
+      if jpm_want == blank
+        continue
+      endif
+      assign jpm_items = jpm_items | append: jpm_role | append: ':' | append: jpm_want | append: ','
+      for jpm_ref in jpm_refs
+        assign jpm_ref_id = jpm_ref.id | append: ''
+        if jpm_ref_id == jpm_want
+          if jpm_ref.product.id != blank
+            assign jpm_items = jpm_items | append: jpm_role | append: ':p' | append: jpm_ref.product.id | append: ','
+          endif
+          break
+        endif
+      endfor
+    endfor
+  endfor
+
+  capture jpm_groups
+    render 'addon-kit-groups', product: product
+  endcapture
+  assign jpm_group_lines = jpm_groups | strip | remove_first: '###' | split: '###'
+
+  assign jpm_missing = ''
+  assign jpm_role_list = jpm_roles | remove_first: ',' | split: ','
+  for jpm_role in jpm_role_list
+    if jpm_role == blank
+      continue
+    endif
+    assign jpm_role_key = ',' | append: jpm_role | append: ','
+    assign jpm_covered = false
+    if jpm_needs contains jpm_role_key
+      assign jpm_covered = true
+    endif
+    unless jpm_covered
+      for jpm_line in cart.items
+        if jpm_line.variant_id == blank
+          continue
+        endif
+        assign jpm_by_variant = ',' | append: jpm_role | append: ':' | append: jpm_line.variant_id | append: ','
+        assign jpm_by_product = ',' | append: jpm_role | append: ':p' | append: jpm_line.product_id | append: ','
+        if jpm_items contains jpm_by_variant or jpm_items contains jpm_by_product
+          assign jpm_covered = true
+          break
+        endif
+      endfor
+    endunless
+    unless jpm_covered
+      for jpm_group_line in jpm_group_lines
+        assign jpm_parts = jpm_group_line | split: '|'
+        if jpm_parts[1] == jpm_role and jpm_parts[4] != blank
+          assign jpm_tag_key = ',' | append: jpm_parts[4] | append: ','
+          if jpm_tags contains jpm_tag_key
+            assign jpm_covered = true
+            break
+          endif
+        endif
+      endfor
+    endunless
+    unless jpm_covered
+      assign jpm_missing = jpm_missing | append: jpm_role | append: ','
+    endunless
+  endfor
+  assign jpm_needs_out = jpm_roles | remove_first: ','
+-%}
+{{- jpm_missing -}}|{{- jpm_needs_out -}}

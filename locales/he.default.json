@@ -321,6 +321,7 @@
       "banner_alt": "חבילות אביזרים: כיסוי, מגן מסך, מגן מצלמה ומטען",
       "from_price": "החל מ {{ price }}",
       "device_added": "{{ device }} נוסף לעגלה",
+      "device_adding": "מוסיף את {{ device }} לעגלה…",
       "hook": "{{ box }} · חוסכים עד {{ amount }}",
       "hook_box": "בקופסה אין מטען, כיסוי או מגן מסך",
       "hook_saving": "4 אביזרים שמתאימים בדיוק, במחיר חבילה · חוסכים עד {{ amount }}",
@@ -335,14 +336,15 @@
         "charger": "מטען",
         "cable": "כבל"
       },
-      "add_to_cart": "הוספה לסל",
-      "add_label": "הוספה לסל: {{ pack }} ב {{ price }}",
+      "add_label": "{{ add }}: {{ pack }} ב {{ price }}",
       "exit": "המשך בלי חבילה",
       "exit_checkout": "המשך לתשלום",
       "note_with_device": "החבילה נכנסת לעגלה לבד, את {{ device }} מוסיפים בנפרד.",
       "note_in_cart": "{{ device }} כבר בעגלה, והחבילה מצטרפת אליו.",
       "error": "לא הצלחנו להוסיף את החבילה. נסו שוב.",
       "success_title": "{{ pack }} נוסף לעגלה",
+      "replaced": "החבילה הוחלפה ל-{{ pack }}",
+      "already": "החבילה כבר בעגלה",
       "images_note": "התמונות להמחשה",
       "close": "סגירה",
       "cart_chip": "חלק מ {{ pack }}"
@@ -513,8 +515,7 @@
       "items": "{{ n }} פריטים",
       "show": "הצגת",
       "items_label": "הפריטים ב {{ pack }}",
-      "remove": "הסרת {{ pack }} מהעגלה",
-      "times": "× {{ n }}"
+      "remove": "הסרת {{ pack }} מהעגלה"
     },
     "clear": {
       "button": "ריקון העגלה",

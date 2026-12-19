@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Tag } = require("liquidjs");
 const { engine, catalogue, iphone17, TODAY_GROUPS } = require("./upsell-kit-harness.cjs");
-const { render, phone } = require("./joy-packs-harness.cjs");
+const { render, phone, fixture, productIdOf } = require("./joy-packs-harness.cjs");
 
 // {% style %}, {% form %} and {% javascript %} print what they hold (the form tag's own <form> is not needed here).
 for (const name of ["style", "form", "javascript"]) {
@@ -133,6 +133,21 @@ test("cart: every need already covered, no row at all (no offer either)", () => 
   const { product, c } = pilot();
   const html = renderCart({ cart: cartWith(product, [c.case1, c.screen1, c.charger1, c.cable1]) });
   assert.doesNotMatch(html, /<joy-packs-offer|<cart-upsell/);
+});
+
+test("cart: the phone's pack items bought one by one (titles no rule reads) cover every need: no packs row (B2)", () => {
+  const { product } = pilot();
+  const item = (barcode) => {
+    const v = fixture().variants.find((x) => x.barcode === barcode);
+    const p = { id: productIdOf(v), title: "Clear", type: "אחר", tags: [], handle: `item-${v.id}`, selected_or_first_available_variant: { id: v.id, metafields: { shipping: {} } }, metafields: { custom: {} } };
+    return { product: p, product_id: p.id, variant_id: v.id, variant: p.selected_or_first_available_variant, requires_shipping: true, properties: {} };
+  };
+  const base = cartWith(product);
+  const all = { items: base.items.concat(["7290120600782", "733045359078", "733045359566", "34780000000"].map(item)) };
+  assert.doesNotMatch(renderCart({ cart: all }), /<joy-packs-offer|<cart-upsell/);
+  // Two of the four: the packs row as before.
+  const some = { items: base.items.concat(["7290120600782", "733045359566"].map(item)) };
+  assert.match(renderCart({ cart: some }), /<joy-packs-offer/);
 });
 
 test("the popup section prints the dialog without the banner", () => {

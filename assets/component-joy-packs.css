@@ -1,6 +1,6 @@
 /* "חבילות אביזרים" — snippets/joy-packs.liquid, assets/joy-packs.js.
    The entry (a designed image banner, or a text banner without one) under the buy buttons, and the dialog: a centered
-   modal from 768px, a full screen sheet below it. Each pack is a store promo banner, the same at every width: the
+   modal from 768px (the packs side by side from 990px), a full screen sheet below it. Each pack is a store promo banner, the same at every width: the
    owner's 2:1 picture (the products on the left, the pack's name drawn at the top right) and, over its empty right
    side, four short lines, the price "בלבד", "בנפרד" and one filled "הוספה לסל". Joy's ground is light (dark text),
    Pure's blue and Premium's navy (white text). Nothing is chosen in advance; Pure, in the middle, carries the one
@@ -192,6 +192,48 @@
   background: var(--jp-mint-ink);
   color: #ffffff;
   stroke-width: 3;
+}
+
+/* "מוסיף את iPhone 17 לעגלה…" while the add is on its way (the dialog opens at the press), then the check; a failed add
+   shows its reason here, in red, and the packs step aside. */
+.jp-dialog__spinner {
+  display: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2.5px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: jp-spin 800ms linear infinite;
+}
+
+@keyframes jp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.jp-dialog__added.is-adding {
+  background: var(--jp-blue-soft);
+  color: var(--jp-blue-ink);
+}
+
+.jp-dialog__added.is-adding .jp-dialog__spinner {
+  display: inline-block;
+}
+
+.jp-dialog__added:is(.is-adding, .is-failed) .icon {
+  display: none;
+}
+
+.jp-dialog__added.is-failed {
+  background: #fdecec;
+  color: #a4161a;
+}
+
+.jp-dialog__cards[hidden] {
+  display: none;
 }
 
 .jp-dialog__head {
@@ -593,7 +635,49 @@
   }
 }
 
+/* Computers (owner, 19.12 audit): the packs side by side, each the same 2:1 promo row as on a phone (about 376 × 188 on a
+   1280 screen), so all of them are in view without scrolling. Two or four packs: two to a row. Phones keep the sheet. */
+@media (min-width: 990px) {
+  .jp-dialog {
+    width: min(75rem, calc(100% - 3rem));
+  }
+
+  .jp-dialog:has(.jp-dialog__cards--2, .jp-dialog__cards--4) {
+    width: min(52rem, calc(100% - 3rem));
+  }
+
+  .jp-dialog:has(.jp-dialog__cards--1) {
+    width: min(36rem, calc(100% - 3rem));
+  }
+
+  .jp-dialog__cards--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .jp-dialog__cards--2,
+  .jp-dialog__cards--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .jp-dialog__body {
+    padding-block: 1rem;
+  }
+
+  /* A row narrower than a phone's (a 990–1180 screen): the offer takes half of it, so its lines keep their size. */
+  @container (max-width: 340px) {
+    .jp-card__body {
+      width: 52%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .jp-dialog__spinner {
+    animation-duration: 2400ms;
+  }
+
   .jp-banner,
   .jp-card__add {
     transition: none;

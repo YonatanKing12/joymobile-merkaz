@@ -30,10 +30,12 @@ class ProductForm extends HTMLElement {
   disconnectedCallback() { this.io?.disconnect(); }
 
   get addons() { return (this.closest('.shopify-section') || document).querySelector('product-addons'); }
-  // "חבילות אביזרים" (assets/joy-packs.js): a pack armed by its dialog rides along with this submit, once; with none,
-  // the dialog may follow the phone's add (unless the cart already holds a pack or every need), and the drawer waits
-  // for its answer. After "קנייה עכשיו" it takes the place of the kit's buy now sheet (a page that shows the packs has
-  // no kit): it opens with "המשך לתשלום", and every way out of it goes to checkout. Not shown: straight to checkout.
+  // "חבילות אביזרים" (assets/joy-packs.js): the dialog may follow the phone's add (unless it is known the cart already
+  // holds a pack of it or every need). It opens at the press with "מוסיף…", the add and the cart's state go together,
+  // and the dialog then takes over: the packs with "✓ … נוסף לעגלה", or, when the shopper already took it, the drawer as
+  // without it. After "קנייה עכשיו" it takes the place of the kit's buy now sheet (a page that shows the packs has no
+  // kit): its way out is "המשך לתשלום", and every way out goes to checkout; already taken: straight to checkout. A
+  // failed add: the reason in the dialog and under the buttons. A pack never rides along with the phone (owner, 18.12).
   get packs() { return (this.closest('.shopify-section') || document).querySelector('joy-packs'); }
 
   async handleEvent(e) {
@@ -63,34 +65,30 @@ class ProductForm extends HTMLElement {
       }
     }
     const deposit = this.querySelector('deposit-choice'), line = deposit?.chosen ? deposit.line(item) : item;
-    const packs = this.packs, pack = packs?.takeArmed?.() || [];
-    const offer = !pack.length && !checkout && !!packs?.mayOfferAfterAdd?.();
-    const offerPay = !pack.length && checkout && !extras.length && !!packs?.mayOfferAfterAdd?.();
+    const packs = this.packs;
+    const offer = !extras.length && !!packs?.mayOfferAfterAdd?.();
     const box = this.querySelector('[data-form-error]');
     showError(box, '');
     busy(btn, true);
+    packs?.hold?.();
+    if (offer) packs.startAfterAdd({ opener: btn, checkout });
     try {
-      await addItems([line, ...extras, ...pack], { open: !checkout && !pack.length && !offer, opener: btn });
+      await addItems([line, ...extras], { open: !checkout && !offer, opener: btn });
       if (extras.length) addons.clear?.();
-      if (pack.length) packs.packAdded({ checkout });
-      else if (offer) {
-        if (await packs.shouldShowAfterAdd()) packs.openAfterAdd({ opener: btn });
-        // Not shown: what the add does without it (assets/cart.js addItems, `open`).
-        else if (window.theme?.cartType === 'page') return location.assign(routes.cart);
-        else emit('cart:open', { opener: btn });
-      } else if (offerPay) {
-        if (await packs.shouldShowAfterAdd()) packs.openAfterAdd({ opener: btn, checkout: true });
-        else return location.assign(`${routes.root}checkout`);
+      if (offer) {
+        if ((await packs.finishAfterAdd()) === 'navigate') return;
       } else if (checkout) return location.assign(`${routes.root}checkout`);
     } catch (err) {
       showError(box, err.message);
-      if (pack.length) packs.packFailed(err.message);
+      if (offer) packs.finishAfterAdd({ error: err.message });
       // A 422 can still have added part of the request (measured: Shopify adds what stock allows), and the
       // cart re-renders from the server either way. Show it instead of retrying, which could add twice.
       if (extras.length) {
         addons.fail(err.message);
         emit('cart:open', { opener: btn });
       }
+    } finally {
+      packs?.release?.();
     }
     busy(btn, false);
   }

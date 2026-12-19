@@ -25,6 +25,9 @@ const fixture = () => JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/
 const MODELS = Object.keys(fixture().models);
 const idOf = (barcode) => fixture().variants.find((v) => v.barcode === barcode)?.id;
 
+// The fixture lists variants only: each item stands for a product of its own, with an id made from the variant's.
+const productIdOf = (v) => Number(`9${String(v.id).slice(-9)}`);
+
 // A variant reference as Liquid sees it: its own price, availability and photo, its product's title and status.
 function variantRef(v, { available = v.available, published = true, image = v.image } = {}) {
   const photo = image ? { src: image, width: 800, height: 800 } : null;
@@ -39,6 +42,7 @@ function variantRef(v, { available = v.available, published = true, image = v.im
     featured_image: photo,
     metafields: { shipping: {} },
     product: {
+      id: productIdOf(v),
       title: v.product_title,
       vendor: v.vendor || "",
       available,
@@ -89,4 +93,4 @@ const renderPacks = ({ product = phone(), settings = {}, cart = { items: [] }, i
     settings: { packs_enabled: true, ...settings },
   });
 
-module.exports = { render, fixture, MODELS, idOf, variantRef, phone, renderPacks };
+module.exports = { render, fixture, MODELS, idOf, productIdOf, variantRef, phone, renderPacks };

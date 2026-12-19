@@ -24,7 +24,7 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     url: "https://joy.test/products/apple-iphone-17", pretendToBeVisual: true,
   });
   const { window } = dom;
-  const log = { locks: [], adds: [], events: [], assigns: [], fetches: 0, states: [], popups: [] };
+  const log = { locks: [], adds: [], events: [], assigns: [], replaces: [], updates: [], skips: [], prepared: [], fetches: 0, states: [], popups: [] };
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
   window.HTMLDialogElement.prototype.close = function close() {
     if (!this.hasAttribute("open")) return;
@@ -33,12 +33,12 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
   };
   window.theme = { cartType, cartConsent };
   window.__log = log;
-  window.__cart = { cart, cartFails, addFails, state };
+  window.__cart = { cart, cartFails, addFails, state, addDelay: null };
   Object.assign(globalThis, {
     window, document: window.document, HTMLElement: window.HTMLElement, customElements: window.customElements,
     CustomEvent: window.CustomEvent, FormData: window.FormData, sessionStorage: window.sessionStorage, CSS: { supports: () => true },
     IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
-    location: { origin: "https://joy.test", pathname: "/products/apple-iphone-17", assign: (url) => log.assigns.push(url) },
+    location: { origin: "https://joy.test", pathname: "/products/apple-iphone-17", hash: "", assign: (url) => log.assigns.push(url), replace: (url) => { log.replaces.push(url); log.assigns.push(url); } },
     DOMParser: window.DOMParser,
     // sections/joy-packs-state on the phone's URL, as Shopify answers ?sections=… (a JSON map of the sections).
     fetch: async (url) => {
@@ -73,12 +73,32 @@ async function mount({ html = renderPacks(), cart = { items: [], total_price: 0 
     export const sectionIdOf = () => 'main';
     export class QuantityInput extends HTMLElement {}
   `);
+  // assets/cart.js addItems, as the dialog uses it: plan(cart) says to add nothing (logged in skips) or names the lines
+  // to take out once the items are in (here run against the stand-in cart, logged as one /cart/update.js). addDelay
+  // holds the add's answer.
   const cartModule = asModule(`export const addItems = async (items, opts) => {
     window.__log.adds.push({ items, opts });
+    if (window.__cart.addDelay) await window.__cart.addDelay;
     if (window.__cart.addFails) throw new Error(window.__cart.addFails);
+    let replaced = false;
+    if (opts?.plan) {
+      const plan = opts.plan(window.__cart.cart);
+      if (plan.skip) {
+        window.__log.skips.push(items.length);
+        return { items: [], skipped: true, replaced: false };
+      }
+      const keys = plan.remove;
+      if (keys.length) {
+        window.__log.updates.push(keys);
+        window.__cart.cart.items = window.__cart.cart.items.filter((i) => !keys.includes(i.key));
+        replaced = true;
+      }
+    }
     if (opts?.open !== false) window.__log.events.push({ name: 'cart:open (by add)' });
-    return { items };
-  };`);
+    document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: 'add' } }));
+    return { items, replaced };
+  };
+  export const prepareAdd = (items) => window.__log.prepared.push(items.length);`);
   const rec = asModule(read("assets/rec-tracking.js") + `\n//${Math.random()}`);
   const urlOf = (file) => asModule(read(file)
     .replace("'@theme/global'", JSON.stringify(theme))
@@ -175,8 +195,9 @@ test("it follows every add, also after the banner or a no thanks, until the shop
   await flush();
   assert.equal(m.dialog.hasAttribute("open"), false);
   assert.equal(m.log.events.filter((e) => e.name === "cart:open").length, opens + 1);
-  // Only some needs covered: it shows.
+  // The shopper took an accessory out (a change to the cart): only some needs covered, it shows again.
   m.window.__cart.state = { hasPack: false, missing: ["lens"] };
+  m.window.document.dispatchEvent(new m.window.CustomEvent("cart:updated", { detail: { source: "change" } }));
   m.addToCart.click();
   await flush();
   await flush();
@@ -404,10 +425,11 @@ test("buy now with the packs, the same skip rules: a pack in the cart or every n
   assert.equal(covered.dialog.hasAttribute("open"), false);
   assert.deepEqual(covered.log.assigns, ["/checkout"]);
 
-  // Known on the page (a pack of this phone in the cart when it was rendered): not even asked.
-  const known = await mount();
-  known.host.setAttribute("data-has-pack", "");
+  // Known on the page (a pack of this phone in the cart when it was rendered): no dialog, not even asked.
+  const product = phone();
+  const known = await mount({ html: renderPacks({ product, cart: { items: [{ product_id: 5, properties: { _joy_pack: "joy", _joy_pack_of: String(product.id) } }] } }) });
   await pressBuyNow(known);
+  assert.equal(known.dialog.hasAttribute("open"), false);
   assert.equal(known.log.states.length, 0);
   assert.deepEqual(known.log.assigns, ["/checkout"]);
 });
@@ -415,14 +437,21 @@ test("buy now with the packs, the same skip rules: a pack in the cart or every n
 test("after a buy now, the banner and the add to cart get their own way out back", async () => {
   const env = await mount();
   await pressBuyNow(env);
-  // Leaving goes to checkout; the page here stays (location.assign is recorded), so open it again from the banner.
+  // Leaving goes to checkout; the page here stays (the navigation is recorded), so open it again from the banner:
+  // nothing was added there, so its way out is "סגירה" (B11), not the checkout button.
   env.$("[data-jp-exit]").click();
   env.banner.click();
   await flush();
-  assert.equal(env.$("[data-jp-exit]").textContent, "המשך בלי חבילה");
+  assert.equal(env.$("[data-jp-exit]").textContent, "סגירה");
   assert.equal(env.$("[data-jp-exit]").classList.contains("jp-dialog__exit--primary"), false);
   env.dialog.close();
   assert.deepEqual(env.log.assigns, ["/checkout"]);
+  // And after an add to cart: "המשך בלי חבילה", quiet.
+  env.addToCart.click();
+  await flush();
+  await flush();
+  assert.equal(env.$("[data-jp-exit]").textContent, "המשך בלי חבילה");
+  assert.equal(env.$("[data-jp-exit]").classList.contains("jp-dialog__exit--primary"), false);
 });
 
 test("a phone without packs keeps the kit's buy now sheet and its test arm, then checkout", async () => {
@@ -529,4 +558,275 @@ test("the cart's row goes to the phone's page (#joy-packs) when the dialog canno
   const { log, press, product } = await mountCart({ popupFails: true });
   await press();
   assert.deepEqual(log.assigns, [`https://joy.test${product.url}#joy-packs`]);
+});
+
+// --- Flow fixes (flow audit, 19.12.2026) ----------------------------------------------------------------------------
+
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => (resolve = r));
+  return { promise, resolve };
+};
+const settle = async (n = 6) => { for (let i = 0; i < n; i++) await flush(); };
+
+test("speed: the dialog opens at the press with ״מוסיף…״, the state is read alongside the add, then ״✓ … נוסף לעגלה״", async () => {
+  const m = await mount();
+  const add = deferred();
+  m.window.__cart.addDelay = add.promise;
+  m.addToCart.click();
+  // Before the add answered: open, adding, and the cart's state already asked for.
+  assert.equal(m.dialog.hasAttribute("open"), true);
+  assert.equal(m.dialog.dataset.phase, "adding");
+  assert.match(m.$("[data-jp-confirm]").textContent, /מוסיף את iPhone 17 לעגלה…/);
+  assert.ok(m.$("[data-jp-confirm]").classList.contains("is-adding"));
+  await flush();
+  assert.equal(m.log.states.length, 1, "read with the add, not after it");
+  assert.equal(m.log.adds.length, 1);
+  add.resolve();
+  await settle();
+  assert.equal(m.dialog.dataset.phase, "added");
+  assert.match(m.$("[data-jp-confirm]").textContent, /iPhone 17 נוסף לעגלה/);
+  assert.equal(m.$("[data-jp-confirm]").classList.contains("is-adding"), false);
+  assert.equal(m.log.events.filter((e) => e.name === "cart:open").length, 0, "the drawer waits for the dialog");
+});
+
+test("speed: the shopper already took it (told by the cart after the dialog opened): it closes and the add goes on as without it", async () => {
+  const drawer = await mount({ state: { hasPack: true, missing: ALL_NEEDS } });
+  drawer.addToCart.click();
+  assert.equal(drawer.dialog.hasAttribute("open"), true);
+  await settle();
+  assert.equal(drawer.dialog.hasAttribute("open"), false);
+  assert.equal(drawer.log.events.filter((e) => e.name === "cart:open").length, 1);
+  assert.deepEqual(drawer.log.assigns, []);
+  // Not offered in the cart for that: nothing was turned down.
+  assert.equal(drawer.mod.dismissedPacks().has(String(phone().id)), false);
+
+  // "קנייה עכשיו": on to checkout, over the dialog's own history entry.
+  const page = await mount({ state: { hasPack: false, missing: [] } });
+  page.buyNow.click();
+  assert.equal(page.dialog.hasAttribute("open"), true);
+  await settle();
+  assert.equal(page.dialog.hasAttribute("open"), false);
+  assert.deepEqual(page.log.assigns, ["/checkout"]);
+  assert.deepEqual(page.log.replaces, ["/checkout"]);
+});
+
+test("speed: known before the press (printed with the page): no dialog at all, a plain add", async () => {
+  const product = phone();
+  const lines = ["7290120600782", "733045359078", "733045359566", "34780000000"].map((b) => {
+    const v = require("./joy-packs-harness.cjs").fixture().variants.find((x) => x.barcode === b);
+    return { variant_id: v.id, product_id: require("./joy-packs-harness.cjs").productIdOf(v), product: { title: "x", type: "אחר", tags: [] }, properties: {} };
+  });
+  const m = await mount({ html: renderPacks({ product, cart: { items: lines } }) });
+  assert.ok(m.host.hasAttribute("data-covered"));
+  m.addToCart.click();
+  await settle();
+  assert.equal(m.dialog.hasAttribute("open"), false);
+  assert.equal(m.log.adds[0].opts.open, true);
+  assert.equal(m.log.states.length, 0);
+  // A change to the cart: no longer known, read again a moment later.
+  m.window.document.dispatchEvent(new m.window.CustomEvent("cart:updated", { detail: { source: "change" } }));
+  assert.equal(m.host.hasAttribute("data-covered"), false);
+  await new Promise((r) => setTimeout(r, 450));
+  assert.equal(m.log.states.length, 1);
+});
+
+test("speed: a failed add shows its reason in the dialog, no packs and no fake success; closing it goes nowhere", async () => {
+  const m = await mount({ addFails: "לא נשאר מספיק מלאי" });
+  m.addToCart.click();
+  assert.equal(m.dialog.hasAttribute("open"), true);
+  await settle();
+  assert.equal(m.dialog.hasAttribute("open"), true);
+  assert.equal(m.dialog.dataset.phase, "failed");
+  assert.match(m.$("[data-jp-confirm]").textContent, /לא נשאר מספיק מלאי/);
+  assert.doesNotMatch(m.$("[data-jp-confirm]").textContent, /נוסף לעגלה/);
+  assert.equal(m.$(".jp-dialog__cards").hidden, true);
+  assert.equal(m.$("[data-jp-exit]").textContent, "סגירה");
+  assert.match(m.window.document.querySelector("[data-form-error]").textContent, /לא נשאר מספיק מלאי/);
+  m.$("[data-jp-exit]").click();
+  assert.equal(m.dialog.hasAttribute("open"), false);
+  assert.equal(m.log.events.filter((e) => e.name === "cart:open").length, 0);
+  assert.deepEqual(m.log.assigns, []);
+  assert.equal(m.mod.dismissedPacks().has(String(phone().id)), false);
+  // The next add starts clean.
+  m.window.__cart.addFails = null;
+  m.addToCart.click();
+  await settle();
+  assert.equal(m.dialog.dataset.phase, "added");
+  assert.equal(m.$(".jp-dialog__cards").hidden, false);
+  assert.equal(m.$("[data-jp-exit]").textContent, "המשך בלי חבילה");
+});
+
+test("speed: left while the add is on its way: the drawer (or checkout) once the add is in, never before", async () => {
+  const m = await mount();
+  const add = deferred();
+  m.window.__cart.addDelay = add.promise;
+  m.buyNow.click();
+  assert.equal(m.$("[data-jp-exit]").textContent, "המשך לתשלום");
+  m.$("[data-jp-close]").click();
+  assert.equal(m.dialog.hasAttribute("open"), false);
+  assert.deepEqual(m.log.assigns, [], "no navigation while the add is on its way");
+  add.resolve();
+  await settle();
+  assert.deepEqual(m.log.assigns, ["/checkout"]);
+});
+
+test("speed: a pack pressed while the phone's add is on its way waits for it, then goes in", async () => {
+  const m = await mount();
+  const add = deferred();
+  m.window.__cart.addDelay = add.promise;
+  m.addToCart.click();
+  m.card("pure").querySelector("[data-jp-add]").click();
+  await flush();
+  assert.equal(m.log.adds.length, 1, "the pack waits for the phone");
+  m.window.__cart.addDelay = null;
+  add.resolve();
+  await settle();
+  assert.equal(m.log.adds.length, 2);
+  assert.equal(m.dialog.hasAttribute("open"), false);
+});
+
+test("B1: another pack of the same phone in the cart is replaced, in the same add; the same pack again adds nothing", async () => {
+  const product = phone();
+  const of = String(product.id);
+  const joyLines = ["7290120600782", "733045359078", "733045359566", "34780000000"].map((b, i) => ({
+    key: `joy-${i}`, product_id: 1000 + i, properties: { _joy_pack: "joy", _joy_pack_name: "Joy Pack", _joy_pack_of: of },
+  }));
+  const otherPhone = { key: "other-0", product_id: 7, properties: { _joy_pack: "joy", _joy_pack_of: "999" } };
+  const m = await mount({ cart: { items: [...joyLines, otherPhone], total_price: 0 } });
+  m.banner.click();
+  await flush();
+  m.card("pure").querySelector("[data-jp-add]").click();
+  await settle();
+  assert.equal(m.log.adds.length, 1, "one add");
+  assert.deepEqual(m.log.updates, [["joy-0", "joy-1", "joy-2", "joy-3"]], "the old pack's lines out in one update; another phone's pack stays");
+  assert.ok(m.log.events.some((e) => e.name === "announce" && e.detail === "החבילה הוחלפה ל-Pure Pack"));
+  assert.equal(m.dialog.hasAttribute("open"), false);
+
+  // The same pack again: its discount is once per order, so nothing goes in; a note, and the cart opens as usual.
+  const again = await mount({ cart: { items: [...joyLines], total_price: 0 } });
+  again.banner.click();
+  await flush();
+  again.card("joy").querySelector("[data-jp-add]").click();
+  await settle();
+  assert.deepEqual(again.log.skips, [4]);
+  assert.deepEqual(again.log.updates, []);
+  assert.equal(again.window.__cart.cart.items.length, 4);
+  assert.ok(again.log.events.some((e) => e.name === "announce" && e.detail === "החבילה כבר בעגלה"));
+  assert.equal(again.log.events.filter((e) => e.name === "cart:open").length, 1);
+  assert.equal(again.dialog.hasAttribute("open"), false);
+
+  assert.deepEqual(m.mod.packPlan({ items: joyLines }, { key: "pure", of }), { skip: false, remove: ["joy-0", "joy-1", "joy-2", "joy-3"] });
+  assert.deepEqual(m.mod.packPlan({ items: joyLines }, { key: "joy", of }), { skip: true, remove: [] });
+  assert.deepEqual(m.mod.packPlan({ items: joyLines }, { key: "joy", of: "999" }), { skip: false, remove: [] });
+  assert.deepEqual(m.mod.packPlan(null, { key: "joy", of }), { skip: false, remove: [] });
+  assert.deepEqual(m.mod.otherPackLines({ items: [{ key: "a", properties: {} }] }, { key: "joy", of }), []);
+});
+
+test("B1: every way a pack is added goes through the same replace (after the add, and the cart's row)", async () => {
+  const after = await mount();
+  after.addToCart.click();
+  await settle();
+  after.card("joy").querySelector("[data-jp-add]").click();
+  await settle();
+  assert.equal(typeof after.log.adds[1].opts.plan, "function");
+
+  const row = await mountCart();
+  await row.press();
+  row.window.document.querySelector('joy-packs[data-floating] [data-jp-pack="pure"] [data-jp-add]').click();
+  await settle();
+  assert.equal(typeof row.log.adds[0].opts.plan, "function");
+});
+
+test("B4: a pack picked on the cart page re-renders the page in place, with no drawer on top", async () => {
+  const env = await mountCart();
+  const pageCart = env.window.document.createElement("cart-items");
+  pageCart.innerHTML = '<h1 data-cart-focus tabindex="-1">העגלה</h1>';
+  env.window.document.body.append(pageCart);
+  await env.press();
+  env.window.document.querySelector('joy-packs[data-floating] [data-jp-pack="pure"] [data-jp-add]').click();
+  await settle();
+  assert.equal(env.log.adds.length, 1);
+  assert.equal(env.log.events.filter((e) => e.name === "cart:open").length, 0);
+  assert.deepEqual(env.log.assigns, []);
+  assert.equal(env.window.document.activeElement, pageCart.querySelector("[data-cart-focus]"));
+});
+
+test("dismissal: ״המשך בלי חבילה״ after the add hides the cart's packs row for that phone this visit; the banner stays", async () => {
+  const env = await mountCart({ onPhonePage: true });
+  env.window.sessionStorage.clear();
+  env.addToCart.click();
+  await settle();
+  env.$("[data-jp-exit]").click();
+  assert.deepEqual(JSON.parse(env.window.sessionStorage.getItem("joy:packs-dismissed")), [String(env.product.id)]);
+  // The row already on screen goes at once, and a row the cart renders later never shows.
+  const wrap = (el) => el.closest(".cu--packs") || el;
+  assert.equal(wrap(env.offer).hidden, true);
+  const again = env.window.document.createElement("div");
+  again.innerHTML = `<div class="cu cu--packs">${offerHtml(env.product)}</div>`;
+  env.window.document.body.append(again);
+  assert.equal(again.querySelector(".cu--packs").hidden, true);
+  // Another phone's row is not touched.
+  assert.equal(env.mod.dismissedPacks().has("123"), false);
+  // The banner on the phone's page still opens the packs.
+  env.banner.click();
+  await flush();
+  assert.equal(env.dialog.hasAttribute("open"), true);
+});
+
+test("dismissal: closing the banner's dialog is not a no thanks", async () => {
+  const m = await mount();
+  m.window.sessionStorage.clear();
+  m.banner.click();
+  await flush();
+  m.$("[data-jp-exit]").click();
+  assert.equal(m.window.sessionStorage.getItem("joy:packs-dismissed"), null);
+});
+
+test("B11: from the banner the way out reads ״סגירה״; after an add ״המשך בלי חבילה״", async () => {
+  const m = await mount();
+  m.banner.click();
+  await flush();
+  assert.equal(m.$("[data-jp-exit]").textContent, "סגירה");
+  m.$("[data-jp-exit]").click();
+  m.addToCart.click();
+  await settle();
+  assert.equal(m.$("[data-jp-exit]").textContent, "המשך בלי חבילה");
+});
+
+test("Back closes the dialog (its own history entry), and a normal close steps back over that entry", async () => {
+  const m = await mount();
+  let backs = 0;
+  m.window.history.back = () => { backs++; };
+  m.banner.click();
+  await flush();
+  assert.equal(m.window.history.state?.joyPacks, true);
+  m.window.dispatchEvent(new m.window.PopStateEvent("popstate", { state: null }));
+  assert.equal(m.dialog.hasAttribute("open"), false);
+  assert.equal(backs, 0, "Back already took the entry");
+
+  m.banner.click();
+  await flush();
+  m.$("[data-jp-close]").click();
+  assert.equal(backs, 1);
+
+  // After the add, Back is a way out like ×: the drawer.
+  m.addToCart.click();
+  await settle();
+  m.window.dispatchEvent(new m.window.PopStateEvent("popstate", { state: null }));
+  assert.equal(m.dialog.hasAttribute("open"), false);
+  assert.equal(m.log.events.filter((e) => e.name === "cart:open").length, 1);
+});
+
+test("a pack's items are handed to the cart's add checks as the shopper reaches for its button (Eilat's hardware flags)", async () => {
+  const m = await mount();
+  m.banner.click();
+  await flush();
+  assert.deepEqual(m.log.prepared, [], "nothing asked for on open");
+  const button = m.card("pure").querySelector("[data-jp-add]");
+  button.dispatchEvent(new m.window.Event("pointerover", { bubbles: true }));
+  button.dispatchEvent(new m.window.Event("pointerdown", { bubbles: true }));
+  assert.deepEqual(m.log.prepared, [4], "once a card");
+  m.card("joy").querySelector("[data-jp-add]").dispatchEvent(new m.window.FocusEvent("focusin", { bubbles: true }));
+  assert.deepEqual(m.log.prepared, [4, 4]);
 });

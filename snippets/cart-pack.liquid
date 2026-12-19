@@ -2,13 +2,15 @@
   "חבילות אביזרים" in the cart: a whole pack as one block instead of its lines (owner, 19.12.2026: a pack's four lines,
   each with its chip, discount row and struck price, took a phone's whole screen). snippets/cart-pack-groups says which
   packs are whole; the drawer and the cart page print this block where the pack's first line was and skip its lines.
-  - The head: the pack's name ("Pure Pack", "× N" when the pack is in the cart N times), its price (the sum of its
-    lines' final prices) with the items' own sum struck out small, and × that removes the whole pack.
+  - The head: the pack's name ("Pure Pack"), its price (the sum of its lines' final prices) with the items' own sum
+    struck out small, and × that removes the whole pack. A pack is in the cart once (its discount is once per order;
+    assets/joy-packs.js never adds the same pack twice), so there is no stepper.
   - "4 פריטים", a disclosure (closed by default): the items, one compact row each (a 40px photo, the title on one line,
-    the price). No "חלק מ" chip and no per line discount rows here: the block says it all once.
-  - N > 1: a stepper for the whole pack; it sets every line to the same quantity (0 removes the pack).
-  <cart-items> (assets/cart.js) sends a removal or a quantity for all the lines in one /cart/update.js call. The
-  subtotal and the discounts below stay Shopify's own numbers.
+    each item's own regular price). No "חלק מ" chip and no per line discount rows here: the block says it all once.
+  - No agorot on screen (owner, 19.12: "זה בדיחה"): the struck sum and the items' prices are whole shekels, to the nearest,
+    as the packs dialog's "בנפרד X ₪" (398.99 → 399); the pack's price is whole once its discount is a fixed amount.
+  <cart-items> (assets/cart.js) sends the removal for all the lines in one /cart/update.js call. The subtotal and the
+  discounts below stay Shopify's own numbers.
 
   @param {string} key - "<_joy_pack>|<_joy_pack_of>", from snippets/cart-pack-groups.
   @param {string} [context] - 'drawer' (default) or 'page'.
@@ -23,7 +25,6 @@
   assign cp_count = 0
   assign cp_total = 0
   assign cp_original = 0
-  assign cp_qty = 1
   assign cp_name = ''
   assign cp_keys = ''
   for cp_item in cart.items
@@ -35,7 +36,6 @@
     assign cp_count = cp_count | plus: 1
     assign cp_total = cp_total | plus: cp_item.final_line_price
     assign cp_original = cp_original | plus: cp_item.original_line_price
-    assign cp_qty = cp_item.quantity
     if cp_name == blank
       assign cp_name = cp_item.properties['_joy_pack_name'] | append: '' | strip
     endif
@@ -47,6 +47,7 @@
   if cp_name == blank
     assign cp_name = cp_pack
   endif
+  assign cp_original = cp_original | divided_by: 100.0 | round | times: 100
   assign cp_id = 'CartDrawer-Pack-'
   if cp_context == 'page'
     assign cp_id = 'CartPage-Pack-'
@@ -71,7 +72,6 @@
   </span>
   <p class="cart-pack__name" id="{{ cp_id }}-name">
     {{- cp_name | escape -}}
-    {%- if cp_qty > 1 %} <span class="cart-pack__times">{{ 'cart.pack.times' | t: n: cp_qty }}</span>{% endif -%}
   </p>
   <p class="cart-pack__price">
     {%- if cp_original > cp_total -%}
@@ -102,17 +102,12 @@
               <span class="cart-pack__item-img"></span>
             {%- endif -%}
             <a class="cart-pack__item-title" href="{{ cp_item.url }}" title="{{ cp_item_title | escape }}">{{ cp_item_title | escape }}&lrm;</a>
-            <span class="cart-pack__item-price">{{ cp_item.final_line_price | money_without_trailing_zeros }}</span>
+            {%- assign cp_item_price = cp_item.original_price | divided_by: 100.0 | round | times: 100 -%}
+            <span class="cart-pack__item-price">{{ cp_item_price | money_without_trailing_zeros }}</span>
           </li>
         {%- endif -%}
       {%- endfor -%}
     </ul>
   </details>
-  {%- if cp_qty > 1 -%}
-    <div class="cart-pack__qty">
-      {%- assign cp_qty_id = cp_id | append: '-qty' -%}
-      {%- render 'quantity-input', id: cp_qty_id, name: 'pack-quantity', value: cp_qty, min: 0, label: cp_name, class: 'cart-pack__quantity' -%}
-    </div>
-  {%- endif -%}
   <p class="cart-pack__error form-message form-message--error" role="alert" data-pack-error hidden></p>
 </li>

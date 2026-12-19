@@ -86,18 +86,28 @@ test("the block: name, price (the lines' final sum) over the items' sum struck, 
   assert.match(html, /<details class="cart-pack__details">\s*<summary class="cart-pack__toggle"[^>]*>\s*<span class="visually-hidden">הצגת <\/span>4 פריטים/);
   assert.match(html, /<ul class="cart-pack__items" role="list" aria-label="הפריטים ב Pure Pack">/);
   assert.equal((html.match(/<li class="cart-pack__item">/g) || []).length, 4);
-  assert.match(html, /title="מטען קיר Apple 40W">מטען קיר Apple 40W&lrm;<\/a>\s*<span class="cart-pack__item-price">82 ₪<\/span>/);
+  // Each item at its own regular price, whole shekels (owner, 19.12: no agorot): 150, and the lens's 29.99 → 30.
+  assert.match(html, /title="מטען קיר Apple 40W">מטען קיר Apple 40W&lrm;<\/a>\s*<span class="cart-pack__item-price">150 ₪<\/span>/);
+  assert.match(html, /title="מגן עדשות מצלמה Essentials">מגן עדשות מצלמה Essentials&lrm;<\/a>\s*<span class="cart-pack__item-price">30 ₪<\/span>/);
+  assert.doesNotMatch(html, /\d\.\d\d ₪/);
   assert.equal((html.match(/class="cart-pack__thumb"/g) || []).length, 4);
-  // Said once: no chip and no per line discount rows inside, no stepper for a single pack.
-  assert.doesNotMatch(html, /pack-chip|חלק מ|cart-line__discounts|Pure Pack \(iPhone\)|pack-quantity/);
+  // Said once: no chip and no per line discount rows inside, and no stepper (a pack is in the cart once).
+  assert.doesNotMatch(html, /pack-chip|חלק מ|cart-line__discounts|Pure Pack \(iPhone\)|pack-quantity|cart-pack__times/);
   assert.match(block(pure(), "page"), /cart-pack--page" id="CartPage-Pack-/);
 });
 
-test("the pack twice: ״× 2״ and one stepper for the whole pack", () => {
+test("no stepper and no ״× N״, even for a pack left in the cart twice from before; the struck sum in whole shekels", () => {
   const html = block(pure({ quantity: 2 }));
-  assert.match(html, /Pure Pack <span class="cart-pack__times">× 2<\/span>/);
-  assert.match(html, /<input\s+class="quantity__input"[\s\S]*?name="pack-quantity"[\s\S]*?value="2"\s+min="0"/);
-  assert.match(html, /cart-pack__amount">[\s\S]*?436 ₪/);
+  assert.doesNotMatch(html, /pack-quantity|cart-pack__times|× 2/);
+  assert.match(html, /data-pack-remove/);
+  // Eilat's item sums: 119 + 100 + 29.99 + 149.99 = 398.98, struck as 399 (as the dialog's "בנפרד 399 ₪").
+  const eilat = pure();
+  eilat[3] = line(14, "מטען קיר Apple 40W", 14999, { final: 8200, pack: "pure" });
+  assert.match(block(eilat), /<s class="cart-pack__compare">[\s\S]*?399 ₪<\/s>/);
+  // A pack price that is whole prints whole (a fixed amount off): 219, not 219.00.
+  const whole = pure();
+  whole[0] = line(11, "כיסוי", 11900, { final: 6600, pack: "pure" });
+  assert.match(block(whole), /cart-pack__amount">[\s\S]*?219 ₪<\/span>/);
 });
 
 test("the drawer: one block where the pack's first line was, its lines skipped; a broken pack shows its lines", () => {
@@ -157,7 +167,7 @@ async function mount({ quantity = 1, fails = null } = {}) {
     export class DialogElement extends HTMLElement { connectedCallback() {} disconnectedCallback() {} get isOpen() { return true; } }
     //${Math.random()}
   `);
-  const guard = asModule(`export const guardHardwareCart = async () => {};//${Math.random()}`);
+  const guard = asModule(`export const guardHardwareCart = async () => {}; export const prefetchHardware = () => {};//${Math.random()}`);
   const rec = asModule(`export const recAdded = () => {};//${Math.random()}`);
   await import(asModule(read("assets/cart.js")
     .replace("'@theme/global'", JSON.stringify(theme))
@@ -177,21 +187,91 @@ test("× removes the whole pack: every line at 0 in one /cart/update.js, with th
   assert.deepEqual(log.posts[0].body.sections.sort(), ["cart-count", "cart-drawer"]);
 });
 
-test("the pack's stepper sets every line to the same quantity; a failure says why and puts the number back", async () => {
-  const { window, log, $ } = await mount({ quantity: 2 });
-  const input = $("input[name='pack-quantity']");
-  input.value = "3";
-  input.dispatchEvent(new window.Event("change", { bubbles: true }));
-  await flush(350);
-  assert.deepEqual(log.posts[0].body.updates, { "11:k11": 3, "12:k12": 3, "13:k13": 3, "14:k14": 3 });
-
-  const failing = await mount({ quantity: 2, fails: "נשארו רק 2 יחידות" });
+test("× on a pack: a failure says why under the block, and the pack stays", async () => {
+  const failing = await mount({ fails: "לא ניתן לעדכן את העגלה" });
   const box = failing.$("[data-pack-error]");
-  const again = failing.$("input[name='pack-quantity']");
-  again.value = "5";
-  again.dispatchEvent(new failing.window.Event("change", { bubbles: true }));
-  await flush(450);
+  failing.$("[data-pack-remove]").click();
+  await flush(150);
   assert.equal(box.hidden, false);
-  assert.equal(box.textContent, "נשארו רק 2 יחידות");
-  assert.equal(again.value, "2");
+  assert.equal(box.textContent, "לא ניתן לעדכן את העגלה");
+  assert.ok(failing.$("[data-pack-keys]"));
+});
+
+// One pack per phone, once (assets/joy-packs.js, flow audit B1): addItems `plan` reads the cart at the start; `skip`
+// adds nothing; else it adds first, then takes the named lines out in one /cart/update.js that carries the sections,
+// and renders once.
+async function cartModule({ cart, failUpdate = false }) {
+  const { window, log } = await mount();
+  log.renders = [];
+  log.order = [];
+  const theme = asModule(`
+    export const routes = { root: '/', cart: '/cart', cart_add: '/cart/add', cart_change: '/cart/change', cart_update: '/cart/update', cart_clear: '/cart/clear' };
+    export const define = (n, c) => customElements.get(n) || customElements.define(n, c);
+    export const emit = (name, detail) => window.__log.order.push('emit:' + name + ':' + (detail?.cart ? 'cart' : 'items'));
+    export const on = () => () => {};
+    export const announce = () => {};
+    export const t = (k) => k;
+    export const fetchJSON = async (url) => { window.__log.order.push('read:' + url); return ${JSON.stringify(cart)}; };
+    export const fetchSections = async () => ({ 'cart-count': '<cart-count data-count="9"></cart-count>' });
+    export const postJSON = async (url, body) => {
+      window.__log.order.push('post:' + url);
+      window.__log.posts.push({ url, body });
+      if (${failUpdate} && url === '/cart/update.js') throw new Error('nope');
+      return { items: [], sections: { 'cart-count': '<cart-count data-count="' + (url === '/cart/add.js' ? 'add' : 'update') + '"></cart-count>' } };
+    };
+    export const parseHTML = (m) => new DOMParser().parseFromString(m, 'text/html');
+    export const replaceContent = () => false;
+    export const sectionIdOf = (el) => el?.dataset?.sectionId;
+    export class DialogElement extends HTMLElement { connectedCallback() {} disconnectedCallback() {} get isOpen() { return true; } }
+    //${Math.random()}
+  `);
+  const guard = asModule(`export const guardHardwareCart = async () => { window.__log.order.push('guard'); }; export const prefetchHardware = (items) => window.__log.order.push('prefetch:' + items.length);//${Math.random()}`);
+  const rec = asModule(`export const recAdded = () => {};//${Math.random()}`);
+  const mod = await import(asModule(read("assets/cart.js")
+    .replace("'@theme/global'", JSON.stringify(theme))
+    .replace("'@theme/eilat-hardware-guard'", JSON.stringify(guard))
+    .replace("'@theme/rec-tracking'", JSON.stringify(rec)) + `\n//${Math.random()}`));
+  const count = window.document.createElement("cart-count");
+  window.document.body.append(count);
+  return { window, log, mod, count };
+}
+
+test("addItems plan: the cart read first, the add, then one update with the sections; one render", async () => {
+  const cart = { items: [{ key: "a:1", properties: { _joy_pack: "joy", _joy_pack_of: "9" } }, { key: "b:2", properties: {} }] };
+  const { log, mod, count } = await cartModule({ cart });
+  const res = await mod.addItems([{ id: 5, quantity: 1 }], { open: false, plan: (c) => ({ skip: false, remove: c.items.filter((i) => i.properties._joy_pack === "joy").map((i) => i.key) }) });
+  assert.equal(res.replaced, true);
+  assert.equal(res.skipped, false);
+  assert.deepEqual(log.order.filter((s) => !s.startsWith("emit")).slice(0, 3), ["read:/cart.js", "post:/cart/add.js", "post:/cart/update.js"]);
+  const update = log.posts.find((p) => p.url === "/cart/update.js");
+  assert.deepEqual(update.body.updates, { "a:1": 0 });
+  assert.ok(update.body.sections.includes("cart-count"));
+  assert.equal(count.dataset.count, "update", "the end state is what shows");
+  assert.ok(log.order.includes("emit:cart:updated:cart"));
+});
+
+test("addItems plan: skip adds nothing; nothing to remove is a plain add; a failed update keeps the new lines", async () => {
+  const skip = await cartModule({ cart: { items: [{ key: "a:1", properties: { _joy_pack: "joy", _joy_pack_of: "9" } }] } });
+  const skipped = await skip.mod.addItems([{ id: 5 }], { open: true, plan: () => ({ skip: true, remove: [] }) });
+  assert.equal(skipped.skipped, true);
+  assert.deepEqual(skip.log.posts, []);
+  assert.equal(skip.log.order.some((s) => s.startsWith("emit")), false, "no render, no cart:updated, no drawer from the add");
+
+  const plain = await cartModule({ cart: { items: [] } });
+  const res = await plain.mod.addItems([{ id: 5 }], { open: false, plan: () => ({ skip: false, remove: [] }) });
+  assert.equal(res.replaced, false);
+  assert.deepEqual(plain.log.posts.map((p) => p.url), ["/cart/add.js"]);
+  assert.equal(plain.count.dataset.count, "add");
+
+  const failing = await cartModule({ cart: { items: [{ key: "a:1", properties: {} }] }, failUpdate: true });
+  const after = await failing.mod.addItems([{ id: 5 }], { open: false, plan: () => ({ skip: false, remove: ["a:1"] }) });
+  assert.equal(after.replaced, false);
+  assert.equal(failing.count.dataset.count, "9", "repainted from the server");
+
+  // Without a plan the cart is not read at all.
+  const none = await cartModule({ cart: { items: [] } });
+  await none.mod.addItems([{ id: 5 }], { open: false });
+  assert.equal(none.log.order.some((s) => s.startsWith("read:")), false);
+  // Nothing to read ahead in this store (Eilat reads its hardware flags here).
+  assert.equal(none.mod.prepareAdd([{ id: 1 }, { id: 2 }]), undefined);
 });

@@ -2,7 +2,7 @@
 // own snippets (CI installs it: npm install --no-save liquidjs@10). The data is the owner's iPhone 17 proposal.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { render, fixture, MODELS, idOf, phone, renderPacks } = require("./joy-packs-harness.cjs");
+const { render, fixture, MODELS, idOf, productIdOf, phone, renderPacks } = require("./joy-packs-harness.cjs");
 
 // The iPhone 17 items (barcodes → the national variant ids of the fixture).
 const LENS = idOf("733045359566"); // in all three iPhone 17 packs
@@ -26,10 +26,12 @@ test("three packs: the priciest first, Pure in the middle and highlighted; nothi
   assert.equal((html.match(/jp-card__badge/g) || []).length, 1);
   assert.match(card(html, "pure"), /jp-card--best/);
   assert.match(card(html, "pure"), /<span class="jp-card__badge">הכי משתלם<\/span>/);
-  // Every pack has its own filled "הוספה לסל"; its name and price are in the button's label.
-  assert.deepEqual(addLabel(html, "pure"), ["הוספה לסל: Pure Pack ב 258 ₪", "הוספה לסל"]);
-  assert.deepEqual(addLabel(html, "joy"), ["הוספה לסל: Joy Pack ב 223 ₪", "הוספה לסל"]);
-  assert.deepEqual(addLabel(html, "premium"), ["הוספה לסל: Premium Pack ב 317 ₪", "הוספה לסל"]);
+  // Every pack has its own filled add button, in the store's own words ("הוספה לעגלה", as the page's button, B11); its
+  // name and price are in the button's label.
+  assert.deepEqual(addLabel(html, "pure"), ["הוספה לעגלה: Pure Pack ב 258 ₪", "הוספה לעגלה"]);
+  assert.deepEqual(addLabel(html, "joy"), ["הוספה לעגלה: Joy Pack ב 223 ₪", "הוספה לעגלה"]);
+  assert.deepEqual(addLabel(html, "premium"), ["הוספה לעגלה: Premium Pack ב 317 ₪", "הוספה לעגלה"]);
+  assert.doesNotMatch(html, /הוספה לסל/);
   // Each row is a list item named by its pack (the name is drawn in the picture, and here for screen readers).
   assert.match(card(html, "pure"), /aria-labelledby="JoyPack-main-pure-name"/);
   assert.match(card(html, "pure"), /<h3 class="jp-card__name visually-hidden" id="JoyPack-main-pure-name">Pure Pack<\/h3>/);
@@ -66,7 +68,13 @@ test("the header: ״חבילות אביזרים ל iPhone 17״, the hook from th
   const byDefault = renderPacks({ product: phone({ edit: (data) => delete data.hook }) });
   assert.match(byDefault, /jp-dialog__hook[^>]*>בקופסה אין מטען, כיסוי או מגן מסך · חוסכים עד 212 ₪</);
   // The confirmation is printed hidden; the script shows it after the phone's add.
-  assert.match(html, /<p class="jp-dialog__added" data-jp-confirm hidden>[\s\S]*iPhone 17 נוסף לעגלה/);
+  assert.match(html, /<p class="jp-dialog__added" role="status" data-jp-confirm hidden>[\s\S]*iPhone 17 נוסף לעגלה/);
+  // The words the script switches to: "מוסיף…" while the phone's add is on its way, a replaced pack, and the way out.
+  assert.match(html, /data-adding="מוסיף את iPhone 17 לעגלה…"/);
+  assert.match(html, /data-device-added="iPhone 17 נוסף לעגלה"/);
+  assert.match(html, /data-replaced="החבילה הוחלפה ל-@pack@"/);
+  assert.match(html, /data-exit-label="המשך בלי חבילה"/);
+  assert.match(html, /data-close-label="סגירה"/);
   // The pictures are illustrations: said once, at the bottom.
   assert.match(html, /<p class="jp-dialog__footnote">התמונות להמחשה<\/p>/);
 });
@@ -323,6 +331,35 @@ test("state: a need covered by this phone's group tag on a line whose title does
   assert.deepEqual(state(product, [phoneLine(product), line]).missing, ["case", "lens", "charger"]);
   const untagged = accessoryLine("Essentials Ultra Glass Pro");
   assert.deepEqual(state(product, [phoneLine(product), untagged]).missing, ["case", "screen", "lens", "charger"]);
+});
+
+// B2 (flow audit, 19.12): the Joy pack's four items bought one by one, under titles the cart's own rules do not read
+// ("GripCase", "מגן עדשות מצלמה זכוכית…"), cover every need: each is one of this phone's pack items in its role.
+const itemLine = (barcode, { title = "פריט", type = "א.מכשירים", byProduct = false } = {}) => {
+  const v = fixture().variants.find((x) => x.barcode === barcode);
+  return { variant_id: byProduct ? 1 : v.id, product_id: productIdOf(v), product: { title, type, tags: [] }, properties: {} };
+};
+const JOY_ITEMS = ["7290120600782", "733045359078", "733045359566", "34780000000"]; // case, screen, lens, charger
+
+test("state: this phone's pack items bought one by one cover their roles, by variant or by product id", () => {
+  const product = phone();
+  const lines = JOY_ITEMS.map((b) => itemLine(b, { title: "GripCase Clear", type: "אחר" }));
+  assert.deepEqual(state(product, [phoneLine(product), ...lines]).missing, []);
+  // Another colour of the same item (the same product, another variant) counts too.
+  assert.deepEqual(state(product, [phoneLine(product), itemLine("7290120600782", { byProduct: true })]).missing, ["screen", "lens", "charger"]);
+  // Only the case and the lens protector: the rest is missing.
+  assert.deepEqual(state(product, [phoneLine(product), lines[0], lines[2]]).missing, ["screen", "charger"]);
+  // An item of the packs counts only in its own role: the lens protector covers the lens, not the screen.
+  assert.deepEqual(state(product, [phoneLine(product), lines[2]]).missing, ["case", "screen", "charger"]);
+});
+
+test("the page knows it too: data-covered when every need is in the cart, and the cart offers no packs row", () => {
+  const product = phone();
+  const lines = JOY_ITEMS.map((b) => itemLine(b));
+  const covered = renderPacks({ product, cart: { items: [phoneLine(product), ...lines] } });
+  assert.match(covered, /<joy-packs[^>]*\bdata-covered\b/);
+  const partly = renderPacks({ product, cart: { items: [phoneLine(product), lines[0]] } });
+  assert.doesNotMatch(partly, /<joy-packs[^>]*\bdata-covered\b/);
 });
 
 test("the theme's old stages and item tiles are gone, settings included", () => {

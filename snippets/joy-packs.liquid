@@ -63,7 +63,8 @@
     assign jp_best_saving = 0
     assign jp_has_best = false
     assign jp_group = 'JoyPack-' | append: uid
-    assign jp_add_text = 'products.packs.add_to_cart' | t
+    # The store's own words for its add button ("הוסף לעגלה" in Eilat), so the dialog and the page say the same.
+    assign jp_add_text = 'products.product.add_to_cart' | t
     assign jp_only = 'products.packs.only' | t
 
     # The phone's maker picks the promo pictures and the banner: Samsung (the vendor, or "Galaxy" in the title) or
@@ -212,7 +213,7 @@
       if jp_art_brand != blank
         assign jp_art = 'joy-packs-promo-' | append: jp_art_brand | append: '-' | append: jp_tone
       endif
-      assign jp_add_label = 'products.packs.add_label' | t: pack: jp_name, price: jp_price_text
+      assign jp_add_label = 'products.packs.add_label' | t: add: jp_add_text, pack: jp_name, price: jp_price_text
       assign jp_count = jp_count | plus: 1
       if jp_min_price == 0 or jp_price < jp_min_price
         assign jp_min_price = jp_price
@@ -341,6 +342,18 @@
           assign jp_has_pack = true
         endif
       endfor
+      # Every need the packs cover already in the cart (snippets/joy-packs-missing): the dialog does not follow an add
+      # either. The script asks again after any change to the cart.
+      assign jp_covered = false
+      unless jp_place == 'cart'
+        capture jp_missing_answer
+          render 'joy-packs-missing', product: product
+        endcapture
+        assign jp_missing_answer = jp_missing_answer | strip | split: '|' | first | strip
+        if jp_missing_answer == blank
+          assign jp_covered = true
+        endif
+      endunless
       if jp_in_cart
         assign jp_mode = 'in_cart'
       elsif jp_variant.available
@@ -385,8 +398,15 @@
       data-anchor="{{ product.handle }}"
       data-mode="{{ jp_mode }}"
       {% if jp_has_pack %}data-has-pack{% endif %}
+      {% if jp_covered %}data-covered{% endif %}
       data-money="{{ shop.money_format | escape }}"
       data-added="{{ 'products.packs.success_title' | t: pack: '@pack@' | escape }}"
+      data-replaced="{{ 'products.packs.replaced' | t: pack: '@pack@' | escape }}"
+      data-already="{{ 'products.packs.already' | t | escape }}"
+      data-adding="{{ 'products.packs.device_adding' | t: device: jp_device | escape }}"
+      data-device-added="{{ 'products.packs.device_added' | t: device: jp_device | escape }}"
+      data-exit-label="{{ 'products.packs.exit' | t | escape }}"
+      data-close-label="{{ 'products.packs.close' | t | escape }}"
       data-error="{{ 'products.packs.error' | t | escape }}"
       data-note-with-device="{{ 'products.packs.note_with_device' | t: device: jp_device | escape }}"
       data-note-in-cart="{{ 'products.packs.note_in_cart' | t: device: jp_device | escape }}"
@@ -482,9 +502,14 @@
 
       <dialog class="jp-dialog" id="{{ jp_dialog }}" aria-labelledby="{{ jp_dialog }}-title" aria-describedby="{{ jp_dialog }}-hook" data-jp-dialog>
         <div class="jp-dialog__frame">
-          <p class="jp-dialog__added" data-jp-confirm hidden>
+          {%- comment -%}
+            "✓ iPhone 17 נוסף לעגלה", or "מוסיף את iPhone 17 לעגלה…" while the add is on its way (the dialog opens at the
+            press), or why the add failed. A status region: the change is read out.
+          {%- endcomment -%}
+          <p class="jp-dialog__added" role="status" data-jp-confirm hidden>
+            <span class="jp-dialog__spinner" aria-hidden="true"></span>
             {%- render 'icon', name: 'check', size: 18 -%}
-            <span>{{ 'products.packs.device_added' | t: device: jp_device }}</span>
+            <span data-jp-confirm-text>{{ 'products.packs.device_added' | t: device: jp_device }}</span>
           </p>
           <div class="jp-dialog__head">
             <h2 class="jp-dialog__title" id="{{ jp_dialog }}-title">{{ jp_title | escape }}</h2>

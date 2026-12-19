@@ -99,7 +99,7 @@ async function mount({ clearFails = null } = {}) {
     //${Math.random()}
   `);
   globalThis.DOMParser = window.DOMParser;
-  const guard = asModule("export const guardHardwareCart = async () => {};");
+  const guard = asModule("export const guardHardwareCart = async () => {}; export const prefetchHardware = () => {};");
   const rec = asModule("export const recAdded = () => {};");
   await import(asModule(read("assets/cart.js")
     .replace("'@theme/global'", JSON.stringify(theme))

@@ -109,10 +109,11 @@ const catalogue = () => {
   };
 };
 
-// settings and shop are globals in Shopify: every rendered snippet sees them, so they go in as liquidjs globals too.
+// settings, shop and cart are globals in Shopify: every rendered snippet sees them, so they go in as liquidjs globals too.
 const render = (file, ctx) => {
   const scope = { settings: {}, shop: { metafields: { shipping: {} }, money_format: "{{amount_no_decimals}} ₪" }, ...ctx };
-  return engine.renderSync(engine.parse(strip(read(file))), scope, { globals: { settings: scope.settings, shop: scope.shop } });
+  const globals = { settings: scope.settings, shop: scope.shop, ...(scope.cart ? { cart: scope.cart } : {}) };
+  return engine.renderSync(engine.parse(strip(read(file))), scope, { globals });
 };
 
 module.exports = { engine, stubs, strip, read, render, accessory, catalogue, iphone17, TODAY_GROUPS };

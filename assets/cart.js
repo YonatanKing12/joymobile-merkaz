@@ -1,5 +1,5 @@
 import {
-  routes, postJSON, fetchSections, parseHTML, replaceContent, emit, on, announce, t, sectionIdOf, define, DialogElement
+  routes, fetchJSON, postJSON, fetchSections, parseHTML, replaceContent, emit, on, announce, t, sectionIdOf, define, DialogElement
 } from '@theme/global';
 import { recAdded } from '@theme/rec-tracking';
 
@@ -47,8 +47,16 @@ export function renderSections(sections) {
 }
 
 // `track: false` for an add that only puts back what was there (undo), so it is not counted as a new one.
-export function addItems(items, { sections = sectionIds(), open = true, opener, track = true } = {}) {
+// `plan(cart)` (assets/joy-packs.js, one pack per phone, once): read against the cart as it is, it answers
+// { skip, remove }: `skip` adds nothing (the same pack is in the cart already); `remove` names line keys to take out
+// once the items are in (another pack of the same phone). The cart is read at the start of the task; the add comes
+// first, so a failure never leaves the shopper with less than before, then one /cart/update.js with the sections, so
+// the cart shows the end state once. Resolves with `skipped` and `replaced`.
+export function addItems(items, { sections = sectionIds(), open = true, opener, track = true, plan } = {}) {
   return serial(async () => {
+    const before = plan ? await fetchJSON(`${routes.cart}.js`).catch(() => null) : null;
+    const first = before ? plan(before) : null;
+    if (first?.skip) return { items: [], skipped: true, replaced: false };
     let res;
     try {
       res = await postJSON(`${routes.cart_add}.js`, { items, sections, sections_url: location.pathname });
@@ -58,15 +66,34 @@ export function addItems(items, { sections = sectionIds(), open = true, opener, 
       await fetchSections(location.pathname, sections).then(renderSections, () => {});
       throw err;
     }
-    renderSections(res.sections);
+    let rendered = res.sections, replaced = false, cart = null;
+    if (plan) {
+      // The cart could not be read before: read it now (the lines to remove are there before the add and after it).
+      const keys = (first || plan((await fetchJSON(`${routes.cart}.js`).catch(() => null)) || { items: [] }))?.remove || [];
+      if (keys.length) {
+        try {
+          cart = await postJSON(`${routes.cart_update}.js`, { updates: Object.fromEntries(keys.map((key) => [key, 0])), sections, sections_url: location.pathname });
+          rendered = cart.sections;
+          replaced = true;
+        } catch {
+          // The new lines are in; the old ones stay. Show the cart as it is.
+          rendered = await fetchSections(location.pathname, sections).catch(() => rendered);
+        }
+      }
+    }
+    renderSections(rendered);
     if (track) recAdded(items);
     announce(t('added'));
-    emit('cart:updated', { items: res.items, source: 'add' }); // /cart/add.js returns the added lines, not the cart
+    emit('cart:updated', cart ? { cart, source: 'add' } : { items: res.items, source: 'add' }); // /cart/add.js returns the added lines, not the cart
     // Theme setting "אחרי הוספה לעגלה": the drawer, or the cart page.
     if (open && !pageCarts().length) window.theme?.cartType === 'page' ? location.assign(routes.cart) : emit('cart:open', { opener });
-    return res;
+    return { ...res, skipped: false, replaced };
   });
 }
+
+// Reads an add will need, ahead of it (assets/joy-packs.js, as the shopper reaches for a pack's button). Eilat's theme
+// reads its hardware flags here; this store has nothing to read. Kept so the packs script is the same in both themes.
+export const prepareAdd = () => {};
 
 export function changeLine({ key, line, quantity }) {
   return serial(async () => {
@@ -93,7 +120,8 @@ export function clearCart() {
 }
 
 // A whole accessory pack (snippets/cart-pack): every line of it to the same quantity in one /cart/update.js call, with
-// the cart sections rendered in the same response (0 removes the pack). `updates` maps line keys to quantities.
+// the cart sections rendered in the same response (× sends 0, which removes the pack). `updates` maps line keys to
+// quantities.
 export function updateLines(updates) {
   return serial(async () => {
     const cart = await postJSON(`${routes.cart_update}.js`, { updates, sections: sectionIds(), sections_url: location.pathname });
@@ -241,16 +269,10 @@ class CartItems extends HTMLElement {
 
   handleEvent(e) {
     const el = e.target, line = el.closest('[data-key]'), pack = el.closest('[data-pack-keys]');
-    // A whole pack (snippets/cart-pack): its × and its stepper act on all its lines at once.
+    // A whole pack (snippets/cart-pack): its × removes all its lines at once (a pack is in the cart once: no stepper).
     if (pack && e.type === 'click' && el.closest('[data-pack-remove]')) {
       e.preventDefault();
       return this.updatePack(pack, 0);
-    }
-    if (pack && e.type === 'change' && el.name === 'pack-quantity') {
-      if (el.value === '') return (el.value = el.defaultValue);
-      clearTimeout(this.timers[pack.id]);
-      this.timers[pack.id] = setTimeout(() => this.updatePack(pack, +el.value), 300);
-      return;
     }
     if (e.type === 'click') {
       if (tryUndo(e)) return;
@@ -275,13 +297,11 @@ class CartItems extends HTMLElement {
   async updatePack(pack, quantity) {
     const keys = (pack.dataset.packKeys || '').split(' ').filter(Boolean);
     if (!keys.length) return;
-    const input = pack.querySelector('input[name="pack-quantity"]');
     pack.classList.add('is-loading');
     this.setAttribute('aria-busy', 'true');
     try {
       await updateLines(Object.fromEntries(keys.map((key) => [key, quantity])));
     } catch (err) {
-      if (input) input.value = input.defaultValue;
       // As on a line: shown empty, then filled, so the alert is read out.
       const box = pack.querySelector('[data-pack-error]');
       if (box) {

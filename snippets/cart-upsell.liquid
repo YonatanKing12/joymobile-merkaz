@@ -27,7 +27,8 @@
   change, and a <script> inserted that way never runs.
 
   "חבילות אביזרים" replace the single items on phones (snippets/joy-packs, README): a pack of the anchor already in the
-  cart (a line with _joy_pack_of = its id) means nothing is offered for it; otherwise, when the theme setting is on and
+  cart (a line with _joy_pack_of = its id), or every need the packs cover already covered (snippets/joy-packs-missing,
+  which also counts this phone's pack items bought one by one), means nothing is offered for it; otherwise, when the theme setting is on and
   the phone has an available pack, the row that would offer the missing needs offers the packs instead (one row that
   opens the packs dialog over the cart, _rec_source joy_packs). Phones without packs keep the rows below.
 
@@ -283,7 +284,20 @@
         render 'joy-packs', product: cu_anchor, place: 'cart', slot: cu_slot
       endcapture
       assign cu_packs = cu_packs | strip
+      # Every need the packs cover already in the cart (snippets/joy-packs-missing: also this phone's pack items bought
+      # one by one): no packs row, and no single items either.
+      assign cu_packs_covered = false
+      if cu_packs != blank
+        capture cu_packs_missing
+          render 'joy-packs-missing', product: cu_anchor
+        endcapture
+        assign cu_packs_missing = cu_packs_missing | strip | split: '|' | first | strip
+        if cu_packs_missing == blank
+          assign cu_packs_covered = true
+        endif
+      endif
     -%}
+    {%- unless cu_packs_covered -%}
     {%- if cu_packs != blank -%}
     <div class="cu cu--{{ cu_context }} cu--packs">
       {%- if cu_is_device and cu_model != blank -%}
@@ -319,5 +333,6 @@
       <ul class="cu__list" role="list" data-cu-list data-rec-list>{{ cu_cards }}</ul>
     </cart-upsell>
     {%- endif -%}
+    {%- endunless -%}
   {%- endif -%}
 {%- endif -%}

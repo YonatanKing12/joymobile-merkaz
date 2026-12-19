@@ -170,10 +170,34 @@ define('cart-upsell', CartUpsell);
    page and most visits never need it). The row is a link to the phone's page with #joy-packs, which opens the
    dialog there: what a press does if the script cannot load or the dialog cannot be fetched, and what a modified
    click (a new tab) gets. A recommendation surface of its own: viewed once per slot, like the rows it replaces. */
+/* "המשך בלי חבילה" (assets/joy-packs.js, DISMISSED_KEY): the phones whose packs the shopper turned down in this visit.
+   Their row is not offered again until the visit ends; the banner on the phone's page still opens the packs. */
+const PACKS_DISMISSED = 'joy:packs-dismissed';
+function packsDismissed(id) {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(PACKS_DISMISSED) || '[]');
+    return Array.isArray(list) && list.map(String).includes(String(id));
+  } catch {
+    return false;
+  }
+}
+
 class JoyPacksOffer extends HTMLElement {
   connectedCallback() {
+    this.onDismissed = (e) => String(e.detail?.productId) === String(this.dataset.productId) && this.withdraw();
+    document.addEventListener('joy-packs:dismissed', this.onDismissed);
+    if (packsDismissed(this.dataset.productId)) return this.withdraw();
     this.addEventListener('click', this);
     recScan(this);
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener('joy-packs:dismissed', this.onDismissed);
+  }
+
+  /* The whole block goes (snippets/cart-upsell's wrapper with its "✓ … נוסף לעגלה" line), not just the button. */
+  withdraw() {
+    (this.closest('.cu--packs') || this).hidden = true;
   }
 
   async handleEvent(e) {
